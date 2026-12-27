@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="FoodExpress - food delivery for customers, restaurants, and delivery partners"
+    />
+    <title>FoodExpress</title>
+    <script>
+      (function () {
+        try {
+          var savedTheme = localStorage.getItem('foodexpress_theme');
+          var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var useDarkMode =
+            savedTheme === 'dark' || (!savedTheme && prefersDark);
+          document.documentElement.classList.toggle('dark', useDarkMode);
+        } catch (error) {
+          document.documentElement.classList.remove('dark');
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
+
