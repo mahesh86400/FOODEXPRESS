@@ -14,6 +14,7 @@ import adminRoutes from './routes/adminRoutes.js';
 import couponRoutes from './routes/couponRoutes.js';
 import reviewRoutes from './routes/reviewRoutes.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import { handleRazorpayWebhook } from './controllers/orderController.js';
 
 const app = express();
 
@@ -21,6 +22,11 @@ app.use(
   cors({
     origin: process.env.FRONTEND_URL || '*',
   }),
+);
+app.post(
+  '/api/v1/payments/webhook',
+  express.raw({ type: 'application/json' }),
+  handleRazorpayWebhook,
 );
 app.use(express.json({ limit: '10kb' }));
 app.use(express.urlencoded({ extended: true }));

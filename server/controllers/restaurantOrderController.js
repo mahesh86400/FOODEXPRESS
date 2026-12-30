@@ -18,7 +18,13 @@ async function getOwnedRestaurant(userId) {
 
 export const getRestaurantOrders = asyncHandler(async (request, response) => {
   const restaurant = await getOwnedRestaurant(request.user._id);
-  const orders = await Order.find({ restaurant: restaurant._id })
+  const orders = await Order.find({
+    restaurant: restaurant._id,
+    $or: [
+      { 'payment.method': 'cod' },
+      { 'payment.status': 'paid' },
+    ],
+  })
     .populate('customer', 'name phone')
     .populate('deliveryPartner', 'name phone')
     .sort({ createdAt: -1 });
@@ -60,6 +66,10 @@ export const updateRestaurantOrderStatus = asyncHandler(
     const order = await Order.findOne({
       _id: request.params.id,
       restaurant: restaurant._id,
+      $or: [
+        { 'payment.method': 'cod' },
+        { 'payment.status': 'paid' },
+      ],
     });
 
     if (!order) {

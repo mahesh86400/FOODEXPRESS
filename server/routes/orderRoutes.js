@@ -4,6 +4,7 @@ import {
   getMyOrders,
   getOrderById,
   placeOrder,
+  verifyOrderPayment,
 } from '../controllers/orderController.js';
 import { allowRoles, protect } from '../middleware/auth.js';
 import validate from '../middleware/validate.js';
@@ -13,6 +14,7 @@ const router = express.Router();
 router.use(protect, allowRoles('customer'));
 
 router.get('/', getMyOrders);
+router.post('/verify-payment', verifyOrderPayment);
 router.post(
   '/',
   [

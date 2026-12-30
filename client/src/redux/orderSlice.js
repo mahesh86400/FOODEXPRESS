@@ -68,7 +68,7 @@ const orderSlice = createSlice({
       })
       .addCase(placeOrder.fulfilled, (state, action) => {
         state.loading = false;
-        state.currentOrder = action.payload;
+        state.currentOrder = action.payload.order;
       })
       .addCase(placeOrder.rejected, (state, action) => {
         state.loading = false;

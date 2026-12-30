@@ -7,7 +7,7 @@ import { logout } from '../redux/authSlice';
 const roleLabels = {
   customer: 'Customer',
   restaurant: 'Restaurant owner',
-  delivery: 'Delivery boy',
+  delivery: 'Delivery partner',
   admin: 'Administrator',
 };
 

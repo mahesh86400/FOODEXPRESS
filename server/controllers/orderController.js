@@ -1,3 +1,5 @@
+import crypto from 'crypto';
+import Razorpay from 'razorpay';
 import Cart from '../models/Cart.js';
 import Food from '../models/Food.js';
 import Order from '../models/Order.js';
@@ -6,11 +8,53 @@ import User from '../models/User.js';
 import AppError from '../utils/AppError.js';
 import asyncHandler from '../utils/asyncHandler.js';
 
+function getRazorpayClient() {
+  if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
+    throw new AppError('Online payment is not configured', 503);
+  }
+
+  return new Razorpay({
+    key_id: process.env.RAZORPAY_KEY_ID,
+    key_secret: process.env.RAZORPAY_KEY_SECRET,
+  });
+}
+
+function getPaymentResponse(order, razorpayOrder) {
+  return {
+    order,
+    keyId: process.env.RAZORPAY_KEY_ID,
+    razorpayOrderId: razorpayOrder.id,
+    amount: razorpayOrder.amount,
+    currency: razorpayOrder.currency,
+  };
+}
+
 export const placeOrder = asyncHandler(async (request, response) => {
   const cart = await Cart.findOne({ customer: request.user._id });
 
   if (!cart || cart.items.length === 0) {
     throw new AppError('Your cart is empty', 400);
+  }
+
+  const isOnlinePayment = request.body.paymentMethod !== 'cod';
+  if (isOnlinePayment) {
+    const existingOrder = await Order.findOne({
+      customer: request.user._id,
+      'payment.status': 'pending',
+      'payment.method': { $ne: 'cod' },
+      'payment.razorpayOrderId': { $ne: '' },
+    }).sort({ createdAt: -1 });
+
+    if (existingOrder) {
+      const razorpayOrder = await getRazorpayClient().orders.fetch(
+        existingOrder.payment.razorpayOrderId,
+      );
+      response.status(200).json({
+        success: true,
+        ...getPaymentResponse(existingOrder, razorpayOrder),
+      });
+      return;
+    }
   }
 
   const customer = await User.findById(request.user._id);
@@ -98,12 +142,121 @@ export const placeOrder = asyncHandler(async (request, response) => {
     ),
   });
 
-  await Cart.findByIdAndDelete(cart._id);
+  if (!isOnlinePayment) {
+    await Cart.findByIdAndDelete(cart._id);
+    response.status(201).json({
+      success: true,
+      order,
+    });
+    return;
+  }
 
-  response.status(201).json({
+  try {
+    const razorpayOrder = await getRazorpayClient().orders.create({
+      amount: Math.round(total * 100),
+      currency: 'INR',
+      receipt: order._id.toString(),
+      notes: { foodExpressOrderId: order._id.toString() },
+    });
+    order.payment.razorpayOrderId = razorpayOrder.id;
+    await order.save();
+
+    response.status(201).json({
+      success: true,
+      ...getPaymentResponse(order, razorpayOrder),
+    });
+  } catch (error) {
+    await Order.findByIdAndDelete(order._id);
+    throw error;
+  }
+});
+
+export const verifyOrderPayment = asyncHandler(async (request, response) => {
+  const { orderId, razorpay_payment_id, razorpay_signature } = request.body;
+  if (!orderId || !razorpay_payment_id || !razorpay_signature) {
+    throw new AppError('Payment verification fields are required', 400);
+  }
+
+  const order = await Order.findOne({
+    _id: orderId,
+    customer: request.user._id,
+  });
+  if (!order || !order.payment.razorpayOrderId) {
+    throw new AppError('Payment order not found', 404);
+  }
+  if (!process.env.RAZORPAY_KEY_SECRET) {
+    throw new AppError('Online payment is not configured', 503);
+  }
+
+  const expectedSignature = crypto
+    .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
+    .update(`${order.payment.razorpayOrderId}|${razorpay_payment_id}`)
+    .digest('hex');
+  const expectedBuffer = Buffer.from(expectedSignature);
+  const receivedBuffer = Buffer.from(razorpay_signature);
+  if (
+    expectedBuffer.length !== receivedBuffer.length ||
+    !crypto.timingSafeEqual(expectedBuffer, receivedBuffer)
+  ) {
+    throw new AppError('Invalid payment signature', 400);
+  }
+
+  if (order.payment.status !== 'paid') {
+    order.payment.status = 'paid';
+    order.payment.transactionId = razorpay_payment_id;
+    await order.save();
+  }
+  await Cart.deleteOne({ customer: request.user._id });
+
+  response.status(200).json({
     success: true,
     order,
   });
+});
+
+export const handleRazorpayWebhook = asyncHandler(async (request, response) => {
+  const signature = request.headers['x-razorpay-signature'];
+  const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
+  if (!signature || !webhookSecret || !Buffer.isBuffer(request.body)) {
+    throw new AppError('Invalid webhook configuration or payload', 400);
+  }
+
+  const expectedSignature = crypto
+    .createHmac('sha256', webhookSecret)
+    .update(request.body)
+    .digest('hex');
+  const expectedBuffer = Buffer.from(expectedSignature);
+  const receivedBuffer = Buffer.from(signature);
+  if (
+    expectedBuffer.length !== receivedBuffer.length ||
+    !crypto.timingSafeEqual(expectedBuffer, receivedBuffer)
+  ) {
+    throw new AppError('Invalid webhook signature', 400);
+  }
+
+  const event = JSON.parse(request.body.toString('utf8'));
+  if (event.event === 'order.paid') {
+    const paymentEntity = event.payload?.payment?.entity;
+    const order = await Order.findOne({
+      'payment.razorpayOrderId': paymentEntity?.order_id,
+    });
+    if (order && order.payment.status !== 'paid') {
+      const updateResult = await Order.updateOne(
+        { _id: order._id, 'payment.status': { $ne: 'paid' } },
+        {
+          $set: {
+            'payment.status': 'paid',
+            'payment.transactionId': paymentEntity.id || '',
+          },
+        },
+      );
+      if (updateResult.modifiedCount > 0) {
+        await Cart.deleteOne({ customer: order.customer });
+      }
+    }
+  }
+
+  response.status(200).json({ success: true });
 });
 
 export const getMyOrders = asyncHandler(async (request, response) => {

@@ -9,6 +9,7 @@ import {
 } from '../../redux/addressSlice';
 import { loadCart } from '../../redux/cartSlice';
 import { clearCurrentOrder, placeOrder } from '../../redux/orderSlice';
+import { verifyOrderPayment } from '../../services/orderService';
 
 const paymentOptions = [
   { value: 'cod', label: 'Cash on Delivery' },
@@ -32,9 +33,11 @@ function CheckoutPage() {
   } = useSelector(
     (state) => state.address,
   );
-  const { loading, error, currentOrder } = useSelector((state) => state.order);
+  const { loading, error } = useSelector((state) => state.order);
   const [selectedAddressId, setSelectedAddressId] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('cod');
+  const [checkoutError, setCheckoutError] = useState('');
+  const [verifyingPayment, setVerifyingPayment] = useState(false);
 
   useEffect(() => {
     if (!cartLoaded) {
@@ -54,12 +57,6 @@ function CheckoutPage() {
   }, [addresses, selectedAddressId]);
 
   useEffect(() => {
-    if (currentOrder) {
-      navigate('/orders', { replace: true });
-    }
-  }, [currentOrder, navigate]);
-
-  useEffect(() => {
     return () => dispatch(clearCurrentOrder());
   }, [dispatch]);
 
@@ -67,17 +64,86 @@ function CheckoutPage() {
     dispatch(addAddress(addressData));
   }
 
-  function handlePlaceOrder() {
+  function loadRazorpayCheckout() {
+    if (window.Razorpay) {
+      return Promise.resolve(true);
+    }
+
+    return new Promise((resolve) => {
+      const script = document.createElement('script');
+      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      script.onload = () => resolve(true);
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
+    });
+  }
+
+  async function handlePlaceOrder() {
     if (!selectedAddressId) {
       return;
     }
 
-    dispatch(
-      placeOrder({
+    setCheckoutError('');
+    try {
+      const result = await dispatch(placeOrder({
         addressId: selectedAddressId,
         paymentMethod,
-      }),
-    );
+      })).unwrap();
+
+      if (paymentMethod === 'cod') {
+        navigate('/orders', { replace: true });
+        return;
+      }
+
+      const isCheckoutLoaded = await loadRazorpayCheckout();
+      if (!isCheckoutLoaded) {
+        setCheckoutError('Unable to load Razorpay Checkout. Please try again.');
+        return;
+      }
+
+      const checkout = new window.Razorpay({
+        key: result.keyId,
+        amount: result.amount,
+        currency: result.currency,
+        name: 'FoodExpress',
+        description: 'FoodExpress order payment',
+        order_id: result.razorpayOrderId,
+        handler: async (paymentResponse) => {
+          setVerifyingPayment(true);
+          try {
+            await verifyOrderPayment({
+              orderId: result.order._id,
+              razorpay_payment_id: paymentResponse.razorpay_payment_id,
+              razorpay_signature: paymentResponse.razorpay_signature,
+            });
+            await dispatch(loadCart());
+            navigate('/orders', { replace: true });
+          } catch (paymentError) {
+            setCheckoutError(
+              paymentError.response?.data?.message ||
+                'Payment verification failed. Your cart is still saved; please retry.',
+            );
+          } finally {
+            setVerifyingPayment(false);
+          }
+        },
+        modal: {
+          ondismiss() {
+            setCheckoutError('Payment was cancelled. Your cart is still saved.');
+          },
+        },
+        notes: { orderId: result.order._id },
+        theme: { color: '#0f766e' },
+      });
+      checkout.on('payment.failed', (event) => {
+        setCheckoutError(
+          event.error?.description || 'Payment failed. Please try again.',
+        );
+      });
+      checkout.open();
+    } catch (orderError) {
+      setCheckoutError(orderError || 'Unable to start checkout. Please try again.');
+    }
   }
 
   if (!cartLoaded || !addressesLoaded) {
@@ -164,8 +230,7 @@ function CheckoutPage() {
               </div>
               {paymentMethod !== 'cod' && (
                 <p className="mt-5 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
-                  Online payment is selected for later verification. No payment is
-                  marked successful and no transaction is created by this UI.
+                  You will complete your payment securely in Razorpay Checkout.
                 </p>
               )}
             </section>
@@ -193,6 +258,11 @@ function CheckoutPage() {
                 {error}
               </p>
             )}
+            {checkoutError && (
+              <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+                {checkoutError}
+              </p>
+            )}
             {addressError && (
               <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
                 {addressError}
@@ -201,10 +271,16 @@ function CheckoutPage() {
             <button
               type="button"
               onClick={handlePlaceOrder}
-              disabled={!selectedAddressId || loading}
+              disabled={!selectedAddressId || loading || verifyingPayment}
               className="mt-6 w-full rounded-xl bg-brand-600 px-5 py-3 font-semibold text-white disabled:opacity-60"
             >
-              {loading ? 'Placing order...' : 'Place order'}
+              {loading
+                ? 'Preparing checkout...'
+                : verifyingPayment
+                  ? 'Verifying payment...'
+                  : paymentMethod === 'cod'
+                    ? 'Place order'
+                    : 'Pay securely'}
             </button>
           </aside>
         </div>

@@ -16,6 +16,17 @@ async function findPartnerDelivery(deliveryId, partnerId) {
     throw new AppError('Delivery assignment not found', 404);
   }
 
+  if (!delivery.order) {
+    throw new AppError('Order for this delivery was not found', 404);
+  }
+
+  if (
+    delivery.order.payment.method !== 'cod' &&
+    delivery.order.payment.status !== 'paid'
+  ) {
+    throw new AppError('Online payment must be completed before delivery', 400);
+  }
+
   return delivery;
 }
 
@@ -30,6 +41,10 @@ export const assignDeliveryPartner = asyncHandler(async (request, response) => {
 
   if (order.status !== 'ready_for_pickup') {
     throw new AppError('Only ready-for-pickup orders can be assigned', 400);
+  }
+
+  if (order.payment.method !== 'cod' && order.payment.status !== 'paid') {
+    throw new AppError('Online payment must be completed before delivery assignment', 400);
   }
 
   const partner = await User.findOne({
@@ -82,10 +97,16 @@ export const assignDeliveryPartner = asyncHandler(async (request, response) => {
 });
 
 export const getMyDeliveries = asyncHandler(async (request, response) => {
-  const deliveries = await Delivery.find({ partner: request.user._id })
+  const assignedDeliveries = await Delivery.find({ partner: request.user._id })
     .populate('order')
     .populate('restaurant', 'name phone address')
     .sort({ createdAt: -1 });
+  const deliveries = assignedDeliveries.filter(
+    (delivery) =>
+      delivery.order &&
+      (delivery.order.payment.method === 'cod' ||
+        delivery.order.payment.status === 'paid'),
+  );
 
   const completed = deliveries.filter(
     (delivery) => delivery.status === 'delivered',

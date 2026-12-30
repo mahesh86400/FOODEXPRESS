@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Bike, Search, ShoppingBag } from 'lucide-react';
+import { ArrowRight, Bike, Search, ShoppingBag, Store } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
 import ThemeToggle from '../../components/ThemeToggle';
@@ -38,6 +38,37 @@ const foodCategories = [
   },
 ];
 
+const portalOptions = [
+  {
+    role: 'customer',
+    title: 'Customer',
+    description: 'Browse restaurants, order meals, and track delivery.',
+    action: 'Customer login',
+    icon: ShoppingBag,
+  },
+  {
+    role: 'restaurant',
+    title: 'Restaurant owner',
+    description: 'Manage your menu and handle incoming orders.',
+    action: 'Restaurant login',
+    icon: Store,
+  },
+  {
+    role: 'delivery',
+    title: 'Delivery partner',
+    description: 'View assigned deliveries and update their progress.',
+    action: 'Delivery login',
+    icon: Bike,
+  },
+];
+
+const roleLabels = {
+  customer: 'Customer',
+  restaurant: 'Restaurant owner',
+  delivery: 'Delivery partner',
+  admin: 'Administrator',
+};
+
 function HomePage() {
   const navigate = useNavigate();
   const { user } = useSelector((state) => state.auth);
@@ -66,18 +97,29 @@ function HomePage() {
             >
               Food
             </a>
-            <Link
-              to="/login"
-              className="rounded-lg border border-slate-300 px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              Login
-            </Link>
-            <Link
-              to="/register"
-              className="rounded-lg bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-700"
-            >
-              Register
-            </Link>
+            {user ? (
+              <div className="hidden text-right sm:block">
+                <p className="font-semibold text-slate-900">{user.name}</p>
+                <p className="text-xs text-slate-600">
+                  Signed in as {roleLabels[user.role] || user.role}
+                </p>
+              </div>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  className="rounded-lg border border-slate-300 px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Login
+                </Link>
+                <Link
+                  to="/register"
+                  className="rounded-lg bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-700"
+                >
+                  Register
+                </Link>
+              </>
+            )}
             <ThemeToggle />
           </div>
         </div>
@@ -150,6 +192,45 @@ function HomePage() {
           </div>
 
         </div>
+
+        {!user && (
+          <section className="mt-10" aria-labelledby="portal-heading">
+            <p className="text-sm font-semibold uppercase tracking-wider text-brand-600">
+              FoodExpress portals
+            </p>
+            <h2 id="portal-heading" className="mt-2 text-2xl font-bold">
+              Who is logging in?
+            </h2>
+            <div className="mt-5 grid gap-4 md:grid-cols-3">
+              {portalOptions.map(({ role, title, description, action, icon: Icon }) => (
+                <article
+                  key={role}
+                  className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                >
+                  <Icon className="text-brand-600" size={26} />
+                  <h3 className="mt-3 font-bold">{title}</h3>
+                  <p className="mt-2 min-h-12 text-sm text-slate-600">
+                    {description}
+                  </p>
+                  <div className="mt-4 flex flex-wrap gap-3">
+                    <Link
+                      to={`/login?role=${role}`}
+                      className="rounded-lg bg-brand-600 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-700"
+                    >
+                      {action}
+                    </Link>
+                    <Link
+                      to={`/register?role=${role}`}
+                      className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                    >
+                      Register
+                    </Link>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
 
         <div className="mt-10 grid gap-5 md:grid-cols-3">
           <Feature icon={Search} title="Discover" text="Search restaurants and food easily." />

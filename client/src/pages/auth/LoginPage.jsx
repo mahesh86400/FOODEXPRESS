@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import AuthLayout from '../../components/auth/AuthLayout';
 import FormField from '../../components/auth/FormField';
 import { AuthFormSkeleton } from '../../components/loading/Skeleton';
@@ -8,11 +8,32 @@ import { clearError, login } from '../../redux/authSlice';
 import { DEMO_LOGIN_DATA } from '../../utils/demoData';
 import { getPostLoginPath } from '../../utils/authNavigation';
 
+const loginRoles = [
+  { value: 'customer', label: 'Customer' },
+  { value: 'restaurant', label: 'Restaurant owner' },
+  { value: 'delivery', label: 'Delivery partner' },
+  { value: 'admin', label: 'Administrator' },
+];
+
+const roleDemoEmails = {
+  customer: 'customer@foodexpress.demo',
+  restaurant: 'owner@foodexpress.demo',
+  delivery: 'delivery@foodexpress.demo',
+  admin: 'admin@foodexpress.demo',
+};
+
 function LoginPage() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { loading, error, user } = useSelector((state) => state.auth);
   const [formData, setFormData] = useState(DEMO_LOGIN_DATA);
+  const [role, setRole] = useState(() => {
+    const requestedRole = searchParams.get('role');
+    return loginRoles.some((item) => item.value === requestedRole)
+      ? requestedRole
+      : 'customer';
+  });
 
   useEffect(() => {
     if (user) {
@@ -30,7 +51,15 @@ function LoginPage() {
 
   function handleSubmit(event) {
     event.preventDefault();
-    dispatch(login(formData));
+    dispatch(login({ ...formData, role }));
+  }
+
+  function handleRoleChange(nextRole) {
+    setRole(nextRole);
+    setFormData((current) => ({
+      ...current,
+      email: roleDemoEmails[nextRole],
+    }));
   }
 
   if (loading) {
@@ -44,6 +73,28 @@ function LoginPage() {
   return (
     <AuthLayout title="Welcome back" subtitle="Login to continue to FoodExpress">
       <form onSubmit={handleSubmit} className="space-y-5">
+        <fieldset>
+          <legend className="mb-2 block text-sm font-semibold text-slate-700">
+            Choose your login
+          </legend>
+          <div className="grid grid-cols-2 gap-2">
+            {loginRoles.map((item) => (
+              <button
+                key={item.value}
+                type="button"
+                aria-pressed={role === item.value}
+                onClick={() => handleRoleChange(item.value)}
+                className={`rounded-xl border px-3 py-3 text-sm font-semibold transition ${
+                  role === item.value
+                    ? 'border-brand-600 bg-brand-50 text-brand-800'
+                    : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
         <FormField
           label="Email"
           name="email"

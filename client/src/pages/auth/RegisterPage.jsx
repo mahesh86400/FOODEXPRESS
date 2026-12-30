@@ -1,21 +1,28 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import AuthLayout from '../../components/auth/AuthLayout';
 import FormField from '../../components/auth/FormField';
 import { AuthFormSkeleton } from '../../components/loading/Skeleton';
 import { clearError, register } from '../../redux/authSlice';
 import { DEMO_REGISTER_DATA } from '../../utils/demoData';
+import { getPostLoginPath } from '../../utils/authNavigation';
 
 function RegisterPage() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { loading, error, user } = useSelector((state) => state.auth);
-  const [formData, setFormData] = useState(DEMO_REGISTER_DATA);
+  const [formData, setFormData] = useState(() => {
+    const requestedRole = searchParams.get('role');
+    return ['customer', 'restaurant', 'delivery'].includes(requestedRole)
+      ? { ...DEMO_REGISTER_DATA, role: requestedRole }
+      : DEMO_REGISTER_DATA;
+  });
 
   useEffect(() => {
     if (user) {
-      navigate('/dashboard', { replace: true });
+      navigate(getPostLoginPath(user.role), { replace: true });
     }
   }, [navigate, user]);
 

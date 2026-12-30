@@ -2,6 +2,11 @@ import api from './api';
 
 export async function createOrder(orderData) {
   const response = await api.post('/orders', orderData);
+  return response.data;
+}
+
+export async function verifyOrderPayment(paymentData) {
+  const response = await api.post('/orders/verify-payment', paymentData);
   return response.data.order;
 }
 

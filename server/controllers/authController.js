@@ -42,7 +42,7 @@ export const register = asyncHandler(async (request, response) => {
 });
 
 export const login = asyncHandler(async (request, response) => {
-  const { email, password } = request.body;
+  const { email, password, role } = request.body;
   const user = await User.findOne({ email: email.toLowerCase() }).select('+password');
 
   if (!user || !(await user.comparePassword(password))) {
@@ -51,6 +51,13 @@ export const login = asyncHandler(async (request, response) => {
 
   if (!user.isActive) {
     throw new AppError('Your account has been deactivated', 403);
+  }
+
+  if (role && user.role !== role) {
+    throw new AppError(
+      `This account is registered as ${user.role}. Choose that login role and try again.`,
+      401,
+    );
   }
 
   sendAuthResponse(user, 200, response);

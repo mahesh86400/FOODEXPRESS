@@ -8,7 +8,7 @@ restaurant owner, delivery partner, and admin experiences.
 - JWT authentication with customer, restaurant, delivery, and admin roles
 - Restaurant profiles, approval workflow, food menu, images, and availability
 - Customer restaurant search, cuisine filters, food search, menu details, and cart
-- Delivery address management, checkout, COD, and pending online-payment selection
+- Delivery address management, checkout, COD, and Razorpay online payments
 - Backend order totals, food price snapshots, status history, and order history
 - Restaurant order acceptance, preparation, rejection, and ready-for-pickup flow
 - Admin delivery assignment, partner pickup/delivery flow, history, and earnings
@@ -162,12 +162,22 @@ Authorization: Bearer <JWT_TOKEN>
 
 ## Payment behavior
 
-COD is fully supported by the backend and checkout UI.
+COD keeps the existing checkout flow. Online payment methods use Razorpay
+Standard Web Checkout. The backend calculates the amount, creates the Razorpay
+order, verifies the checkout signature, and accepts signed `order.paid` webhook
+events. Unpaid online orders are not sent to restaurant or delivery flows.
 
-UPI, Google Pay, PhonePe, Paytm, credit card, debit card, and net banking
-are available as selection options. They create an order with a pending payment
-status. No Razorpay transaction, payment verification, webhook, or fake success
-is implemented.
+Set these backend environment variables for Razorpay test mode:
+
+```env
+RAZORPAY_KEY_ID=rzp_test_...
+RAZORPAY_KEY_SECRET=...
+RAZORPAY_WEBHOOK_SECRET=...
+```
+
+Configure a Razorpay webhook to call
+`https://<backend-host>/api/v1/payments/webhook` and subscribe to `order.paid`.
+Use the same webhook secret in the Razorpay dashboard and `RAZORPAY_WEBHOOK_SECRET`.
 
 ## Tracking behavior
 
@@ -196,7 +206,6 @@ live location tracking.
 
 ## Future upgrades
 
-Razorpay payment processing, verification, webhooks, and refunds are intentionally
-not implemented. Socket.IO notifications and real-time GPS tracking are also
-intentionally not implemented.
+Payment refunds, Socket.IO notifications, and real-time GPS tracking are not
+implemented.
 
