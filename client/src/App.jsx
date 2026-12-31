@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import ProtectedRoute from './components/auth/ProtectedRoute';
-import SideMenu from './components/SideMenu';
+import SideMenu, { HIDDEN_SIDEBAR_PATHS } from './components/SideMenu';
 import DashboardPage from './pages/DashboardPage';
 import CustomerDashboardPage from './pages/customer/CustomerDashboardPage';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
@@ -26,7 +26,11 @@ import { getMe } from './redux/authSlice';
 
 function App() {
   const dispatch = useDispatch();
-  const token = useSelector((state) => state.auth.token);
+  const location = useLocation();
+  const { token, user } = useSelector((state) => state.auth);
+  const showSidebar = Boolean(
+    user && !HIDDEN_SIDEBAR_PATHS.includes(location.pathname),
+  );
 
   useEffect(() => {
     if (token) {
@@ -37,6 +41,7 @@ function App() {
   return (
     <>
       <SideMenu />
+      <div className={showSidebar ? 'lg:pl-64' : ''}>
       <Routes>
       <Route path="/" element={<HomePage />} />
       <Route path="/restaurants" element={<RestaurantListPage />} />
@@ -149,6 +154,7 @@ function App() {
       />
       <Route path="*" element={<NotFoundPage />} />
       </Routes>
+      </div>
     </>
   );
 }

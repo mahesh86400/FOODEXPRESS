@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { Info, MapPin, RefreshCw, Store } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useSearchParams } from 'react-router-dom';
 import OrderStatusBadge from '../../components/OrderStatusBadge';
@@ -30,7 +31,7 @@ function DeliveryDashboardPage() {
 
   useEffect(() => () => dispatch(clearDeliveryError()), [dispatch]);
 
-  if (!loaded) {
+  if (!loaded && loading) {
     return <PageSkeleton cards={3} />;
   }
 
@@ -45,100 +46,121 @@ function DeliveryDashboardPage() {
     view === 'completed' ? completedDeliveries : activeDeliveries;
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6 sm:py-10">
+    <main className="min-h-screen bg-slate-50 px-4 py-8 dark:bg-slate-950 sm:px-6 sm:py-10">
       <section className="mx-auto max-w-6xl">
-        <p className="text-sm font-bold uppercase tracking-wide text-brand-700">
-          Delivery partner home
-        </p>
-        <h1 className="mt-2 text-3xl font-extrabold text-slate-950">
-          Your deliveries
-        </h1>
-        <p className="mt-2 text-slate-600">
-          Update each assigned delivery as you complete it.
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">
+              Delivery partner home
+            </p>
+            <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-slate-950 dark:text-white">
+              Your deliveries
+            </h1>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+              Update each assigned delivery step by step until completed.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => dispatch(loadMyDeliveries())}
+            disabled={loading}
+            className="fe-btn-secondary"
+          >
+            <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
+            Refresh
+          </button>
+        </div>
 
         <div className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <DeliveryCard
-            title="Available deliveries"
+            title="How assignments work"
             value="Admin assigned"
-            description="An admin assigns orders directly. There is no self-claim list."
+            description="Admins assign ready orders directly. No self-claim queue."
             to="/delivery/dashboard?view=available"
             selected={view === 'available'}
           />
           <DeliveryCard
-            title="Current delivery"
-            value={stats.activeDeliveries}
-            description="Assigned orders that are not delivered yet."
+            title="Active deliveries"
+            value={stats.activeDeliveries ?? 0}
+            description="Assigned orders currently in progress."
             to="/delivery/dashboard?view=current"
             selected={view === 'current'}
           />
           <DeliveryCard
             title="Completed"
-            value={stats.completedDeliveries}
-            description="Deliveries you have finished."
+            value={stats.completedDeliveries ?? 0}
+            description="Orders you have successfully delivered."
             to="/delivery/dashboard?view=completed"
             selected={view === 'completed'}
           />
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <p className="text-sm font-bold text-slate-600">Completed earnings</p>
-            <p className="mt-2 text-2xl font-extrabold text-slate-950">
-              ₹{stats.earnings}
+          <div className="fe-card p-5">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Completed earnings
             </p>
-            <p className="mt-2 text-sm text-slate-600">
-              Earnings from delivered orders.
+            <p className="mt-2 text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
+              ₹{Number(stats.earnings || 0).toFixed(2)}
+            </p>
+            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+              Earned from delivered orders.
             </p>
           </div>
         </div>
 
         {error && (
-          <p role="alert" className="mt-5 rounded-xl bg-red-50 px-4 py-3 text-red-800">
+          <p role="alert" className="fe-alert-error mt-5">
             {error}
-          </p>
-        )}
-        {loading && (
-          <p className="mt-5 text-sm text-slate-600" role="status">
-            Updating delivery status…
           </p>
         )}
 
         {view === 'available' ? (
-          <div className="mt-8 rounded-2xl border border-blue-200 bg-blue-50 p-6 text-blue-950">
-            <h2 className="text-lg font-bold">How assignments work</h2>
-            <p className="mt-2 leading-6">
-              An admin assigns ready orders to a delivery partner. Your assigned
-              orders appear under Current delivery.
-            </p>
+          <div className="mt-7 flex items-start gap-3 rounded-2xl border border-sky-200 bg-sky-50 p-6 text-sky-950 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-200">
+            <Info size={20} className="mt-0.5 shrink-0 text-sky-600 dark:text-sky-400" />
+            <div>
+              <h2 className="text-base font-extrabold">How assignments work</h2>
+              <p className="mt-1.5 text-sm leading-6">
+                An admin assigns ready-for-pickup orders directly to active delivery
+                partners. Check the Active tab to see orders assigned to you.
+              </p>
+            </div>
           </div>
         ) : (
-          <div className="mt-8 space-y-5">
+          <div className="mt-7 space-y-4">
             {visibleDeliveries.map((delivery) => {
               const action = statusActions[delivery.status];
 
               return (
-                <article
-                  key={delivery._id}
-                  className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
-                >
+                <article key={delivery._id} className="fe-card p-5 sm:p-6">
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
-                      <p className="text-sm text-slate-500">
+                      <p className="font-mono text-xs font-bold text-slate-500 dark:text-slate-400">
                         Delivery #{delivery._id.slice(-8).toUpperCase()}
                       </p>
-                      <h2 className="mt-1 text-xl font-bold text-slate-950">
+                      <h2 className="mt-1 text-lg font-extrabold text-slate-950 dark:text-white">
                         {delivery.restaurant?.name || 'Restaurant'}
                       </h2>
                     </div>
                     <OrderStatusBadge status={delivery.status} />
                   </div>
 
-                  <div className="mt-5 grid gap-5 border-t pt-5 md:grid-cols-2">
-                    <AddressBlock title="Pickup address" address={delivery.pickupAddress} />
-                    <AddressBlock title="Delivery address" address={delivery.deliveryAddress} />
+                  <div className="mt-4 grid gap-4 border-t border-slate-100 pt-4 dark:border-slate-800 md:grid-cols-2">
+                    <AddressBlock
+                      icon={Store}
+                      title="Pickup address"
+                      address={delivery.pickupAddress}
+                    />
+                    <AddressBlock
+                      icon={MapPin}
+                      title="Delivery address"
+                      address={delivery.deliveryAddress}
+                    />
                   </div>
 
-                  <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t pt-5">
-                    <span className="font-semibold text-slate-700">
-                      Delivery earnings: ₹{delivery.earnings}
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-4 dark:border-slate-800">
+                    <span className="text-sm font-bold text-slate-700 dark:text-slate-300">
+                      Earnings:{' '}
+                      <strong className="text-emerald-600 dark:text-emerald-400">
+                        ₹{Number(delivery.earnings || 0).toFixed(2)}
+                      </strong>
                     </span>
                     {action && (
                       <button
@@ -152,7 +174,7 @@ function DeliveryDashboardPage() {
                           )
                         }
                         disabled={loading}
-                        className="min-h-12 rounded-xl bg-brand-600 px-5 py-3 font-bold text-white hover:bg-brand-700 disabled:opacity-60"
+                        className="fe-btn-primary"
                       >
                         {action.label}
                       </button>
@@ -162,16 +184,16 @@ function DeliveryDashboardPage() {
               );
             })}
             {visibleDeliveries.length === 0 && (
-              <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
-                <h2 className="font-bold text-slate-900">
+              <div className="fe-card border-dashed p-10 text-center">
+                <h2 className="font-extrabold text-slate-900 dark:text-white">
                   {view === 'completed'
                     ? 'No completed deliveries yet'
-                    : 'No current deliveries assigned'}
+                    : 'No active deliveries assigned'}
                 </h2>
-                <p className="mt-2 text-slate-600">
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                   {view === 'completed'
-                    ? 'Your completed deliveries will appear here.'
-                    : 'When an admin assigns an order, it will appear here.'}
+                    ? 'Finished deliveries will appear here.'
+                    : 'When an admin assigns an order, it will show up here.'}
                 </p>
               </div>
             )}
@@ -182,11 +204,14 @@ function DeliveryDashboardPage() {
   );
 }
 
-function AddressBlock({ title, address }) {
+function AddressBlock({ icon: Icon, title, address }) {
   return (
-    <div>
-      <h3 className="font-bold text-slate-900">{title}</h3>
-      <p className="mt-2 text-sm leading-6 text-slate-600">
+    <div className="rounded-xl bg-slate-50 p-4 dark:bg-slate-800/60">
+      <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <Icon size={14} className="text-brand-600 dark:text-brand-400" />
+        {title}
+      </h3>
+      <p className="mt-1.5 text-sm leading-6 text-slate-700 dark:text-slate-300">
         {address?.addressLine}, {address?.city}, {address?.state} - {address?.pincode}
       </p>
     </div>
@@ -197,15 +222,21 @@ function DeliveryCard({ title, value, description, to, selected }) {
   return (
     <Link
       to={to}
-      className={`block rounded-2xl border p-5 shadow-sm transition hover:shadow-md ${
+      className={`fe-card block p-5 transition hover:shadow-lift ${
         selected
-          ? 'border-brand-500 bg-brand-50'
-          : 'border-slate-200 bg-white'
+          ? 'border-brand-500 bg-brand-50/70 ring-1 ring-brand-500 dark:border-brand-500 dark:bg-brand-950/30'
+          : ''
       }`}
     >
-      <p className="text-sm font-bold text-slate-600">{title}</p>
-      <p className="mt-2 text-xl font-extrabold text-slate-950">{value}</p>
-      <p className="mt-2 text-sm leading-5 text-slate-600">{description}</p>
+      <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        {title}
+      </p>
+      <p className="mt-2 text-2xl font-extrabold text-slate-950 dark:text-white">
+        {value}
+      </p>
+      <p className="mt-2 text-xs leading-5 text-slate-600 dark:text-slate-400">
+        {description}
+      </p>
     </Link>
   );
 }

@@ -98,6 +98,7 @@ export const updateRestaurantOrderStatus = asyncHandler(
     });
     await order.save();
     await order.populate('customer', 'name phone');
+    await order.populate('deliveryPartner', 'name phone');
 
     response.status(200).json({
       success: true,

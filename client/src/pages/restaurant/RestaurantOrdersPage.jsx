@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { RefreshCw } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { PageSkeleton } from '../../components/loading/Skeleton';
 import OrderStatusBadge from '../../components/OrderStatusBadge';
@@ -13,12 +14,8 @@ const statusActions = {
     { label: 'Accept order', status: 'accepted' },
     { label: 'Reject order', status: 'rejected', danger: true },
   ],
-  accepted: [
-    { label: 'Start preparing', status: 'preparing' },
-  ],
-  preparing: [
-    { label: 'Mark ready for pickup', status: 'ready_for_pickup' },
-  ],
+  accepted: [{ label: 'Start preparing', status: 'preparing' }],
+  preparing: [{ label: 'Mark ready for pickup', status: 'ready_for_pickup' }],
 };
 
 function RestaurantOrdersPage() {
@@ -37,60 +34,88 @@ function RestaurantOrdersPage() {
     return () => dispatch(clearRestaurantOrderError());
   }, [dispatch]);
 
-  if (!loaded) {
+  if (!loaded && loading) {
     return <PageSkeleton cards={3} />;
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 px-5 py-10">
+    <main className="min-h-screen bg-slate-50 px-4 py-8 dark:bg-slate-950 sm:px-6 sm:py-10">
       <section className="mx-auto max-w-6xl">
-        <h1 className="text-3xl font-bold">Restaurant orders</h1>
-        <p className="mt-2 text-slate-600">
-          Accept orders, prepare food, and mark it ready for pickup.
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-extrabold tracking-tight text-slate-950 dark:text-white">
+              Restaurant orders
+            </h1>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+              Accept incoming orders, prepare food, and mark them ready for pickup.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => dispatch(loadRestaurantOrders())}
+            disabled={loading}
+            className="fe-btn-secondary"
+          >
+            <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
+            Refresh
+          </button>
+        </div>
 
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard label="Total orders" value={stats.totalOrders} />
-          <StatCard label="Active orders" value={stats.activeOrders} />
-          <StatCard label="Completed" value={stats.completedOrders} />
-          <StatCard label="Sales revenue" value={`₹${stats.revenue}`} />
+        <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <StatCard label="Total orders" value={stats.totalOrders ?? 0} />
+          <StatCard label="Active orders" value={stats.activeOrders ?? 0} />
+          <StatCard label="Completed" value={stats.completedOrders ?? 0} />
+          <StatCard label="Sales revenue" value={`₹${Number(stats.revenue || 0).toFixed(2)}`} />
         </div>
 
         {error && (
-          <p className="mt-5 rounded-xl bg-red-50 px-4 py-3 text-red-700">
+          <p role="alert" className="fe-alert-error mt-5">
             {error}
           </p>
         )}
 
-        <div className="mt-8 space-y-5">
+        <div className="mt-7 space-y-4">
           {orders.map((order) => (
-            <article key={order._id} className="rounded-2xl bg-white p-6 shadow-sm">
+            <article key={order._id} className="fe-card p-5 sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <p className="text-sm text-slate-500">
+                  <p className="font-mono text-xs font-bold text-slate-500 dark:text-slate-400">
                     Order #{order._id.slice(-8).toUpperCase()}
                   </p>
-                  <h2 className="mt-1 text-xl font-bold">
+                  <h2 className="mt-1 text-lg font-extrabold text-slate-950 dark:text-white">
                     {order.customer?.name || 'Customer'}
                   </h2>
-                  <p className="mt-1 text-sm text-slate-600">
-                    {order.customer?.phone}
-                  </p>
+                  {order.customer?.phone && (
+                    <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+                      {order.customer.phone}
+                    </p>
+                  )}
                 </div>
                 <OrderStatusBadge status={order.status} />
               </div>
 
-              <div className="mt-5 border-t pt-5">
-                {order.items.map((item) => (
-                  <div key={item.food} className="flex justify-between py-1 text-sm">
-                    <span>{item.name} × {item.quantity}</span>
-                    <strong>₹{item.price * item.quantity}</strong>
+              <div className="mt-4 space-y-1.5 border-t border-slate-100 pt-4 dark:border-slate-800">
+                {order.items.map((item, index) => (
+                  <div key={`${item.food}-${index}`} className="flex justify-between text-sm">
+                    <span className="text-slate-600 dark:text-slate-400">
+                      {item.name} × {item.quantity}
+                    </span>
+                    <strong className="font-bold text-slate-900 dark:text-white">
+                      ₹{Number(item.price) * Number(item.quantity)}
+                    </strong>
                   </div>
                 ))}
               </div>
 
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t pt-5">
-                <strong>Order total: ₹{order.totals.total}</strong>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-4 dark:border-slate-800">
+                <div>
+                  <strong className="text-lg font-extrabold text-slate-950 dark:text-white">
+                    Total: ₹{Number(order.totals?.total || 0).toFixed(2)}
+                  </strong>
+                  <span className="ml-2 text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">
+                    {order.payment?.method?.replaceAll('_', ' ')} ({order.payment?.status})
+                  </span>
+                </div>
                 <div className="flex flex-wrap gap-2">
                   {(statusActions[order.status] || []).map((action) => (
                     <button
@@ -105,11 +130,11 @@ function RestaurantOrdersPage() {
                         )
                       }
                       disabled={loading}
-                      className={`min-h-11 rounded-xl px-4 py-3 text-sm font-bold ${
+                      className={
                         action.danger
-                          ? 'border border-red-200 text-red-600'
-                          : 'bg-brand-600 text-white'
-                      }`}
+                          ? 'rounded-xl border border-rose-200 px-4 py-2.5 text-xs font-bold text-rose-600 transition hover:bg-rose-50 disabled:opacity-50 dark:border-rose-900/60 dark:text-rose-400 dark:hover:bg-rose-950/40'
+                          : 'fe-btn-primary !px-4 !py-2.5 !text-xs'
+                      }
                     >
                       {action.label}
                     </button>
@@ -120,8 +145,8 @@ function RestaurantOrdersPage() {
           ))}
         </div>
 
-        {orders.length === 0 && (
-          <div className="mt-8 rounded-2xl border border-dashed p-10 text-center text-slate-500">
+        {orders.length === 0 && !loading && (
+          <div className="fe-card mt-8 border-dashed p-10 text-center text-sm text-slate-500 dark:text-slate-400">
             No restaurant orders yet.
           </div>
         )}
@@ -132,12 +157,15 @@ function RestaurantOrdersPage() {
 
 function StatCard({ label, value }) {
   return (
-    <article className="rounded-2xl bg-white p-5 shadow-sm">
-      <p className="text-sm text-slate-500">{label}</p>
-      <p className="mt-2 text-2xl font-bold">{value}</p>
+    <article className="fe-card p-5">
+      <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        {label}
+      </p>
+      <p className="mt-2 text-2xl font-extrabold text-slate-950 dark:text-white">
+        {value}
+      </p>
     </article>
   );
 }
 
 export default RestaurantOrdersPage;
-

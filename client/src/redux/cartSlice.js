@@ -6,6 +6,7 @@ import {
   removeCartItem,
   updateCartItem,
 } from '../services/cartService';
+import { placeOrder } from './orderSlice';
 
 function getErrorMessage(error) {
   return error.response?.data?.message || 'Unable to update your cart.';
@@ -124,17 +125,34 @@ const cartSlice = createSlice({
         state.loading = false;
         state.error = action.payload;
       })
+      .addCase(removeFromCart.pending, (state) => {
+        state.loading = true;
+        state.error = '';
+      })
       .addCase(removeFromCart.fulfilled, (state, action) => {
+        state.loading = false;
         state.cart = action.payload;
       })
       .addCase(removeFromCart.rejected, (state, action) => {
+        state.loading = false;
         state.error = action.payload;
       })
+      .addCase(emptyCart.pending, (state) => {
+        state.loading = true;
+        state.error = '';
+      })
       .addCase(emptyCart.fulfilled, (state) => {
+        state.loading = false;
         state.cart = null;
       })
       .addCase(emptyCart.rejected, (state, action) => {
+        state.loading = false;
         state.error = action.payload;
+      })
+      .addCase(placeOrder.fulfilled, (state, action) => {
+        if (!action.payload.razorpayOrderId) {
+          state.cart = null;
+        }
       });
   },
 });

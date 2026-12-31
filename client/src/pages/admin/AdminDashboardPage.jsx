@@ -1,4 +1,15 @@
 import { useEffect, useState } from 'react';
+import {
+  ArrowRight,
+  CheckCircle2,
+  ClipboardList,
+  LayoutDashboard,
+  RefreshCw,
+  Store,
+  Tag,
+  Users,
+  XCircle,
+} from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useSearchParams } from 'react-router-dom';
 import OrderStatusBadge from '../../components/OrderStatusBadge';
@@ -15,11 +26,11 @@ import {
 import { DEMO_COUPON_FORM } from '../../utils/demoData';
 
 const tabs = [
-  'Overview',
-  'Users',
-  'Restaurants',
-  'Orders',
-  'Coupons',
+  { id: 'Overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'Users', label: 'Users', icon: Users },
+  { id: 'Restaurants', label: 'Restaurants', icon: Store },
+  { id: 'Orders', label: 'Orders', icon: ClipboardList },
+  { id: 'Coupons', label: 'Coupons', icon: Tag },
 ];
 
 const emptyCoupon = DEMO_COUPON_FORM;
@@ -40,9 +51,12 @@ function AdminDashboardPage() {
   } = useSelector((state) => state.admin);
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get('tab');
-  const activeTab = tabs.includes(requestedTab) ? requestedTab : 'Overview';
+  const activeTab = tabs.some((tab) => tab.id === requestedTab)
+    ? requestedTab
+    : 'Overview';
   const [selectedPartners, setSelectedPartners] = useState({});
   const [couponForm, setCouponForm] = useState(emptyCoupon);
+  const [couponFeedback, setCouponFeedback] = useState('');
 
   useEffect(() => {
     if (!loaded) {
@@ -61,98 +75,192 @@ function AdminDashboardPage() {
     });
   }
 
-  function handleCouponSubmit(event) {
+  async function handleCouponSubmit(event) {
     event.preventDefault();
-    dispatch(
-      addCoupon({
-        code: couponForm.code,
-        description: couponForm.description,
-        discountType: couponForm.discountType,
-        discountValue: Number(couponForm.discountValue),
-        minOrder: Number(couponForm.minOrder || 0),
-        maxDiscount: Number(couponForm.maxDiscount || 0),
-        usageLimit: Number(couponForm.usageLimit || 0),
-        validFrom: couponForm.validFrom || undefined,
-        validUntil: couponForm.validUntil,
-      }),
-    );
-    setCouponForm(emptyCoupon);
+    setCouponFeedback('');
+    try {
+      await dispatch(
+        addCoupon({
+          code: couponForm.code.trim().toUpperCase(),
+          description: couponForm.description,
+          discountType: couponForm.discountType,
+          discountValue: Number(couponForm.discountValue),
+          minOrder: Number(couponForm.minOrder || 0),
+          maxDiscount: Number(couponForm.maxDiscount || 0),
+          usageLimit: Number(couponForm.usageLimit || 0),
+          validFrom: couponForm.validFrom || undefined,
+          validUntil: couponForm.validUntil,
+        }),
+      ).unwrap();
+      setCouponForm(emptyCoupon);
+      setCouponFeedback('Coupon created successfully.');
+    } catch {
+      // Error displayed via Redux error state
+    }
   }
 
   function selectTab(tab) {
     setSearchParams(tab === 'Overview' ? {} : { tab });
   }
 
-  if (!loaded) {
-    return <PageSkeleton cards={3} />;
+  if (!loaded && loading) {
+    return <PageSkeleton cards={4} />;
   }
 
   return (
-    <main className="min-h-screen bg-slate-100">
-      <div className="mx-auto grid max-w-7xl lg:grid-cols-[220px_1fr]">
-        <aside className="bg-slate-950 p-5 text-white">
-          <h1 className="text-xl font-bold">FoodExpress Admin</h1>
-          <nav className="mt-8 flex gap-2 overflow-x-auto lg:flex-col">
-            {tabs.map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => selectTab(tab)}
-                className={`rounded-lg px-4 py-3 text-left text-sm font-semibold ${
-                  activeTab === tab ? 'bg-brand-600' : 'text-slate-300'
-                }`}
-              >
-                {tab}
-              </button>
-            ))}
+    <main className="min-h-screen bg-slate-50 dark:bg-slate-950">
+      <div className="mx-auto grid max-w-7xl lg:grid-cols-[240px_1fr]">
+        <aside className="border-b border-slate-200 bg-slate-900 p-4 text-white dark:border-slate-800 lg:min-h-[calc(100vh-65px)] lg:border-b-0 lg:border-r lg:p-5">
+          <div className="flex items-center justify-between gap-2 lg:block">
+            <h1 className="text-lg font-extrabold tracking-tight">
+              Admin Console
+            </h1>
+            <p className="hidden text-xs text-slate-400 lg:mt-1 lg:block">
+              FoodExpress Operations
+            </p>
+          </div>
+          <nav
+            aria-label="Admin sections"
+            className="mt-4 flex gap-1.5 overflow-x-auto pb-1 lg:mt-7 lg:flex-col lg:gap-1"
+          >
+            {tabs.map(({ id, label, icon: Icon }) => {
+              const active = activeTab === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => selectTab(id)}
+                  className={`inline-flex shrink-0 items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-sm font-semibold transition ${
+                    active
+                      ? 'bg-brand-600 text-white shadow-sm'
+                      : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <Icon size={17} />
+                  {label}
+                </button>
+              );
+            })}
           </nav>
         </aside>
 
-        <section className="p-5 sm:p-8">
-          <div className="flex items-center justify-between">
-            <h2 className="text-3xl font-bold">{activeTab}</h2>
-            {loading && <span className="text-sm text-slate-500">Updating...</span>}
+        <section className="p-4 sm:p-6 lg:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-2xl font-extrabold tracking-tight text-slate-950 dark:text-white sm:text-3xl">
+                {activeTab}
+              </h2>
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                Manage platform users, approvals, assignments, and promotions.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => dispatch(loadAdminData())}
+              disabled={loading}
+              className="fe-btn-secondary !py-2"
+            >
+              <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
+              Refresh
+            </button>
           </div>
+
           {error && (
-            <p className="mt-5 rounded-xl bg-red-50 px-4 py-3 text-red-700">
+            <p role="alert" className="fe-alert-error mt-5">
               {error}
             </p>
           )}
 
           {activeTab === 'Overview' && (
             <>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <AdminActionCard title="Users" summary={`${customers.length + restaurantOwners.length + partners.length} accounts`} description="Manage customers, restaurant owners, and delivery partners." onClick={() => selectTab('Users')} />
-              <AdminActionCard title="Restaurants" summary={`${restaurants.length} restaurants`} description="Review profiles and approval status." onClick={() => selectTab('Restaurants')} />
-              <AdminActionCard title="Orders" summary={`${orders.length} orders`} description="Review orders and assign delivery partners." onClick={() => selectTab('Orders')} />
-              <AdminActionCard title="Coupons" summary={`${coupons.length} coupons`} description="Create or deactivate customer coupons." onClick={() => selectTab('Coupons')} />
-            </div>
-            <div className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              <StatCard label="Customers" value={stats.customers} />
-              <StatCard label="Restaurants" value={stats.restaurants} />
-              <StatCard label="Delivery partners" value={stats.deliveryPartners} />
-              <StatCard label="Pending approvals" value={stats.pendingRestaurants} />
-              <StatCard label="Total orders" value={stats.orders} />
-              <StatCard label="Delivered revenue" value={`₹${stats.revenue}`} />
-            </div>
+              <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <AdminActionCard
+                  icon={Users}
+                  title="Users"
+                  summary={`${customers.length + restaurantOwners.length + partners.length} accounts`}
+                  description="Manage customers, restaurant owners, and delivery partners."
+                  onClick={() => selectTab('Users')}
+                />
+                <AdminActionCard
+                  icon={Store}
+                  title="Restaurants"
+                  summary={`${restaurants.length} restaurants`}
+                  description="Review profiles and approve or reject applications."
+                  onClick={() => selectTab('Restaurants')}
+                />
+                <AdminActionCard
+                  icon={ClipboardList}
+                  title="Orders"
+                  summary={`${orders.length} orders`}
+                  description="Monitor orders and assign ready pickups to partners."
+                  onClick={() => selectTab('Orders')}
+                />
+                <AdminActionCard
+                  icon={Tag}
+                  title="Coupons"
+                  summary={`${coupons.filter((c) => c.isActive !== false).length} active`}
+                  description="Create or deactivate customer discount coupons."
+                  onClick={() => selectTab('Coupons')}
+                />
+              </div>
+
+              <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <StatCard label="Customers" value={stats.customers ?? 0} />
+                <StatCard label="Restaurant accounts" value={stats.restaurants ?? 0} />
+                <StatCard label="Delivery partners" value={stats.deliveryPartners ?? 0} />
+                <StatCard
+                  label="Pending approvals"
+                  value={stats.pendingRestaurants ?? 0}
+                  highlight={(stats.pendingRestaurants ?? 0) > 0}
+                />
+                <StatCard label="Total orders" value={stats.orders ?? 0} />
+                <StatCard
+                  label="Delivered revenue"
+                  value={`₹${Number(stats.revenue ?? 0).toFixed(2)}`}
+                />
+              </div>
             </>
           )}
 
           {activeTab === 'Users' && (
-            <div className="mt-8 space-y-8">
+            <div className="mt-6 space-y-8">
               {[
                 { title: 'Customers', entries: customers },
                 { title: 'Restaurant owners', entries: restaurantOwners },
                 { title: 'Delivery partners', entries: partners },
               ].map((group) => (
                 <section key={group.title}>
-                  <h3 className="mb-3 text-xl font-bold">{group.title}</h3>
+                  <div className="mb-3 flex items-baseline justify-between">
+                    <h3 className="text-lg font-extrabold text-slate-950 dark:text-white">
+                      {group.title}
+                    </h3>
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                      {group.entries.length} total
+                    </span>
+                  </div>
                   <div className="space-y-3">
                     {group.entries.map((person) => (
                       <AdminRow key={person._id}>
-                        <div>
-                          <strong>{person.name}</strong>
-                          <p className="text-sm text-slate-500">{person.email}</p>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <strong className="font-bold text-slate-950 dark:text-white">
+                              {person.name}
+                            </strong>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                                person.isActive
+                                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                                  : 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
+                              }`}
+                            >
+                              {person.isActive ? 'Active' : 'Inactive'}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+                            {person.email}
+                            {person.phone ? ` · ${person.phone}` : ''}
+                          </p>
                         </div>
                         <button
                           type="button"
@@ -164,14 +272,18 @@ function AdminDashboardPage() {
                               }),
                             )
                           }
-                          className="min-h-11 rounded-lg border px-4 py-2 text-sm font-bold"
+                          className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
+                            person.isActive
+                              ? 'border border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-900/60 dark:text-rose-400 dark:hover:bg-rose-950/40'
+                              : 'bg-emerald-600 text-white hover:bg-emerald-700'
+                          }`}
                         >
                           {person.isActive ? 'Deactivate' : 'Activate'}
                         </button>
                       </AdminRow>
                     ))}
                     {group.entries.length === 0 && (
-                      <p className="rounded-xl bg-white p-4 text-slate-600">
+                      <p className="fe-card p-5 text-sm text-slate-500 dark:text-slate-400">
                         No {group.title.toLowerCase()} yet.
                       </p>
                     )}
@@ -182,152 +294,265 @@ function AdminDashboardPage() {
           )}
 
           {activeTab === 'Restaurants' && (
-            <div className="mt-8 space-y-3">
+            <div className="mt-6 space-y-3">
               {restaurants.map((restaurant) => (
                 <AdminRow key={restaurant._id}>
-                  <div>
-                    <strong>{restaurant.name}</strong>
-                    <p className="text-sm text-slate-500">
-                      {restaurant.approvalStatus} · {restaurant.owner?.email}
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <strong className="font-bold text-slate-950 dark:text-white">
+                        {restaurant.name}
+                      </strong>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold capitalize ${
+                          restaurant.approvalStatus === 'approved'
+                            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                            : restaurant.approvalStatus === 'rejected'
+                              ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
+                              : 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
+                        }`}
+                      >
+                        {restaurant.approvalStatus}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+                      Owner: {restaurant.owner?.email || 'N/A'}
+                      {restaurant.address?.city ? ` · ${restaurant.address.city}` : ''}
                     </p>
                   </div>
                   <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        dispatch(
-                          changeRestaurantApproval({
-                            restaurantId: restaurant._id,
-                            approvalStatus: 'approved',
-                          }),
-                        )
-                      }
-                      className="rounded-lg bg-green-600 px-3 py-2 text-sm text-white"
-                    >
-                      Approve
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        dispatch(
-                          changeRestaurantApproval({
-                            restaurantId: restaurant._id,
-                            approvalStatus: 'rejected',
-                          }),
-                        )
-                      }
-                      className="rounded-lg border border-red-200 px-3 py-2 text-sm text-red-600"
-                    >
-                      Reject
-                    </button>
+                    {restaurant.approvalStatus !== 'approved' && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          dispatch(
+                            changeRestaurantApproval({
+                              restaurantId: restaurant._id,
+                              approvalStatus: 'approved',
+                            }),
+                          )
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-emerald-700"
+                      >
+                        <CheckCircle2 size={14} />
+                        Approve
+                      </button>
+                    )}
+                    {restaurant.approvalStatus !== 'rejected' && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          dispatch(
+                            changeRestaurantApproval({
+                              restaurantId: restaurant._id,
+                              approvalStatus: 'rejected',
+                            }),
+                          )
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 px-3.5 py-2 text-xs font-bold text-rose-600 transition hover:bg-rose-50 dark:border-rose-900/60 dark:text-rose-400 dark:hover:bg-rose-950/40"
+                      >
+                        <XCircle size={14} />
+                        Reject
+                      </button>
+                    )}
                   </div>
                 </AdminRow>
               ))}
+              {restaurants.length === 0 && (
+                <p className="fe-card p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+                  No restaurants registered yet.
+                </p>
+              )}
             </div>
           )}
 
           {activeTab === 'Orders' && (
-            <div className="mt-8 space-y-4">
-              {orders.map((order) => (
-                <article key={order._id} className="rounded-2xl bg-white p-5 shadow-sm">
-                  <div className="flex flex-wrap justify-between gap-3">
-                    <div>
-                      <strong>{order.restaurant?.name}</strong>
-                      <p className="text-sm text-slate-500">
-                        {order.customer?.name} · {order.status}
-                      </p>
+            <div className="mt-6 space-y-4">
+              {orders.map((order) => {
+                const isPaymentReady =
+                  order.payment?.method === 'cod' ||
+                  order.payment?.status === 'paid';
+                return (
+                  <article key={order._id} className="fe-card p-5">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <p className="font-mono text-xs font-bold text-slate-500 dark:text-slate-400">
+                          #{order._id.slice(-8).toUpperCase()}
+                        </p>
+                        <h3 className="mt-1 text-base font-extrabold text-slate-950 dark:text-white">
+                          {order.restaurant?.name || 'Restaurant'}
+                        </h3>
+                        <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+                          Customer: {order.customer?.name || 'Unknown'} · Payment:{' '}
+                          <span className="uppercase">{order.payment?.method?.replaceAll('_', ' ')}</span>{' '}
+                          ({order.payment?.status})
+                        </p>
+                        {order.deliveryPartner?.name && (
+                          <p className="mt-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                            Assigned to: {order.deliveryPartner.name}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex flex-col items-end gap-2">
+                        <OrderStatusBadge status={order.status} />
+                        <strong className="text-lg font-extrabold text-slate-950 dark:text-white">
+                          ₹{Number(order.totals?.total || 0).toFixed(2)}
+                        </strong>
+                      </div>
                     </div>
-                    <strong>₹{order.totals.total}</strong>
-                  </div>
-                  {order.status === 'ready_for_pickup' && (
-                    <div className="mt-4 flex flex-wrap gap-3">
-                      <select
-                        value={selectedPartners[order._id] || ''}
-                        onChange={(event) =>
-                          setSelectedPartners({
-                            ...selectedPartners,
-                            [order._id]: event.target.value,
-                          })
-                        }
-                        className="rounded-lg border px-3 py-2"
-                      >
-                        <option value="">Select delivery partner</option>
-                        {partners
-                          .filter((partner) => partner.isActive)
-                          .map((partner) => (
-                            <option key={partner._id} value={partner._id}>
-                              {partner.name}
-                            </option>
-                          ))}
-                      </select>
-                      <button
-                        type="button"
-                        disabled={!selectedPartners[order._id]}
-                        onClick={() =>
-                          dispatch(
-                            assignPartner({
-                              orderId: order._id,
-                              partnerId: selectedPartners[order._id],
-                            }),
-                          )
-                        }
-                        className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-                      >
-                        Assign
-                      </button>
-                    </div>
-                  )}
-                </article>
-              ))}
+
+                    {order.status === 'ready_for_pickup' && (
+                      <div className="mt-4 border-t border-slate-100 pt-4 dark:border-slate-800">
+                        {isPaymentReady ? (
+                          <div className="flex flex-wrap gap-3">
+                            <select
+                              value={selectedPartners[order._id] || ''}
+                              onChange={(event) =>
+                                setSelectedPartners({
+                                  ...selectedPartners,
+                                  [order._id]: event.target.value,
+                                })
+                              }
+                              className="fe-input w-auto min-w-[220px] !py-2"
+                            >
+                              <option value="">Select delivery partner</option>
+                              {partners
+                                .filter((partner) => partner.isActive)
+                                .map((partner) => (
+                                  <option key={partner._id} value={partner._id}>
+                                    {partner.name}
+                                  </option>
+                                ))}
+                            </select>
+                            <button
+                              type="button"
+                              disabled={!selectedPartners[order._id]}
+                              onClick={() =>
+                                dispatch(
+                                  assignPartner({
+                                    orderId: order._id,
+                                    partnerId: selectedPartners[order._id],
+                                  }),
+                                )
+                              }
+                              className="fe-btn-primary !px-5 !py-2"
+                            >
+                              Assign partner
+                            </button>
+                          </div>
+                        ) : (
+                          <p className="text-xs font-semibold text-amber-700 dark:text-amber-400">
+                            Online payment is pending — delivery assignment unlocks once paid.
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+              {orders.length === 0 && (
+                <p className="fe-card p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+                  No orders yet.
+                </p>
+              )}
             </div>
           )}
 
           {activeTab === 'Coupons' && (
-            <div className="mt-8 grid gap-8 lg:grid-cols-2">
-              <form onSubmit={handleCouponSubmit} className="rounded-2xl bg-white p-6 shadow-sm">
-                <h3 className="text-xl font-bold">Create coupon</h3>
-                <div className="mt-5 grid gap-4">
-                  <CouponField label="Code" name="code" value={couponForm.code} onChange={handleCouponChange} />
-                  <CouponField label="Description" name="description" value={couponForm.description} onChange={handleCouponChange} required={false} />
-                  <label>
-                    <span className="mb-2 block text-sm font-semibold">Discount type</span>
-                    <select name="discountType" value={couponForm.discountType} onChange={handleCouponChange} className="w-full rounded-lg border px-3 py-3">
-                      <option value="percentage">Percentage</option>
-                      <option value="fixed">Fixed amount</option>
+            <div className="mt-6 grid gap-6 lg:grid-cols-2">
+              <form onSubmit={handleCouponSubmit} className="fe-card p-6">
+                <h3 className="text-lg font-extrabold text-slate-950 dark:text-white">
+                  Create coupon
+                </h3>
+                <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                  <div className="sm:col-span-2">
+                    <CouponField label="Code" name="code" value={couponForm.code} onChange={handleCouponChange} />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <CouponField label="Description" name="description" value={couponForm.description} onChange={handleCouponChange} required={false} />
+                  </div>
+                  <label className="block">
+                    <span className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+                      Discount type
+                    </span>
+                    <select
+                      name="discountType"
+                      value={couponForm.discountType}
+                      onChange={handleCouponChange}
+                      className="fe-input"
+                    >
+                      <option value="percentage">Percentage (%)</option>
+                      <option value="fixed">Fixed amount (₹)</option>
                     </select>
                   </label>
-                  <CouponField label="Discount value" name="discountValue" type="number" value={couponForm.discountValue} onChange={handleCouponChange} />
-                  <CouponField label="Minimum order" name="minOrder" type="number" value={couponForm.minOrder} onChange={handleCouponChange} required={false} />
-                  <CouponField label="Maximum discount" name="maxDiscount" type="number" value={couponForm.maxDiscount} onChange={handleCouponChange} required={false} />
-                  <CouponField label="Usage limit" name="usageLimit" type="number" value={couponForm.usageLimit} onChange={handleCouponChange} required={false} />
+                  <CouponField label="Discount value" name="discountValue" type="number" min="1" value={couponForm.discountValue} onChange={handleCouponChange} />
+                  <CouponField label="Minimum order" name="minOrder" type="number" min="0" value={couponForm.minOrder} onChange={handleCouponChange} required={false} />
+                  <CouponField label="Maximum discount" name="maxDiscount" type="number" min="0" value={couponForm.maxDiscount} onChange={handleCouponChange} required={false} />
+                  <div className="sm:col-span-2">
+                    <CouponField label="Usage limit" name="usageLimit" type="number" min="0" value={couponForm.usageLimit} onChange={handleCouponChange} required={false} />
+                  </div>
                   <CouponField label="Valid from" name="validFrom" type="datetime-local" value={couponForm.validFrom} onChange={handleCouponChange} required={false} />
                   <CouponField label="Valid until" name="validUntil" type="datetime-local" value={couponForm.validUntil} onChange={handleCouponChange} />
-                  <button type="submit" className="rounded-xl bg-brand-600 px-5 py-3 font-semibold text-white">
+                  {couponFeedback && !error && (
+                    <p role="status" className="fe-alert-success sm:col-span-2">
+                      {couponFeedback}
+                    </p>
+                  )}
+                  <button type="submit" className="fe-btn-primary sm:col-span-2">
                     Create coupon
                   </button>
                 </div>
               </form>
 
               <div className="space-y-3">
-                {coupons.map((coupon) => (
-                  <article key={coupon._id} className="rounded-2xl bg-white p-5 shadow-sm">
-                    <div className="flex items-start justify-between gap-4">
-                      <div>
-                        <strong>{coupon.code}</strong>
-                        <p className="mt-1 text-sm text-slate-500">
-                          {coupon.discountValue}{coupon.discountType === 'percentage' ? '%' : ' INR'} off
-                        </p>
+                {coupons.map((coupon) => {
+                  const isActive = coupon.isActive !== false;
+                  return (
+                    <article key={coupon._id} className="fe-card p-5">
+                      <div className="flex items-start justify-between gap-4">
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <strong className="font-mono text-base font-extrabold text-slate-950 dark:text-white">
+                              {coupon.code}
+                            </strong>
+                            <span
+                              className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                                isActive
+                                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                                  : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                              }`}
+                            >
+                              {isActive ? 'Active' : 'Inactive'}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-sm font-semibold text-brand-700 dark:text-brand-400">
+                            {coupon.discountValue}
+                            {coupon.discountType === 'percentage' ? '%' : ' ₹'} off
+                            {coupon.minOrder > 0 ? ` · Min ₹${coupon.minOrder}` : ''}
+                          </p>
+                          {coupon.description && (
+                            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                              {coupon.description}
+                            </p>
+                          )}
+                        </div>
+                        {isActive && (
+                          <button
+                            type="button"
+                            onClick={() => dispatch(removeCoupon(coupon._id))}
+                            className="rounded-xl border border-rose-200 px-3 py-1.5 text-xs font-bold text-rose-600 transition hover:bg-rose-50 dark:border-rose-900/60 dark:text-rose-400 dark:hover:bg-rose-950/40"
+                          >
+                            Deactivate
+                          </button>
+                        )}
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => dispatch(removeCoupon(coupon._id))}
-                        className="text-sm text-red-600"
-                      >
-                        Deactivate
-                      </button>
-                    </div>
-                  </article>
-                ))}
+                    </article>
+                  );
+                })}
+                {coupons.length === 0 && (
+                  <p className="fe-card p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+                    No coupons created yet.
+                  </p>
+                )}
               </div>
             </div>
           )}
@@ -337,18 +562,55 @@ function AdminDashboardPage() {
   );
 }
 
-function StatCard({ label, value }) {
+function AdminActionCard({ icon: Icon, title, summary, description, onClick }) {
   return (
-    <article className="rounded-2xl bg-white p-5 shadow-sm">
-      <p className="text-sm text-slate-500">{label}</p>
-      <p className="mt-2 text-2xl font-bold">{value}</p>
+    <button
+      type="button"
+      onClick={onClick}
+      className="fe-card group flex flex-col p-5 text-left transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-lift dark:hover:border-brand-700"
+    >
+      <div className="flex w-full items-center justify-between">
+        <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-950/60 dark:text-brand-400">
+          <Icon size={20} />
+        </span>
+        <ArrowRight
+          size={16}
+          className="text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-brand-600 dark:group-hover:text-brand-400"
+        />
+      </div>
+      <h3 className="mt-4 text-base font-extrabold text-slate-950 dark:text-white">
+        {title}
+      </h3>
+      <p className="mt-0.5 text-xs font-bold text-brand-700 dark:text-brand-400">
+        {summary}
+      </p>
+      <p className="mt-2 text-xs leading-5 text-slate-600 dark:text-slate-400">
+        {description}
+      </p>
+    </button>
+  );
+}
+
+function StatCard({ label, value, highlight = false }) {
+  return (
+    <article
+      className={`fe-card p-5 ${
+        highlight ? 'ring-1 ring-amber-400 dark:ring-amber-600' : ''
+      }`}
+    >
+      <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        {label}
+      </p>
+      <p className="mt-2 text-2xl font-extrabold text-slate-950 dark:text-white">
+        {value}
+      </p>
     </article>
   );
 }
 
 function AdminRow({ children }) {
   return (
-    <article className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white p-5 shadow-sm">
+    <article className="fe-card flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5">
       {children}
     </article>
   );
@@ -361,21 +623,24 @@ function CouponField({
   onChange,
   type = 'text',
   required = true,
+  min,
 }) {
   return (
-    <label>
-      <span className="mb-2 block text-sm font-semibold">{label}</span>
+    <label className="block">
+      <span className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+        {label}
+      </span>
       <input
         type={type}
         name={name}
         value={value}
+        min={min}
         onChange={onChange}
         required={required}
-        className="w-full rounded-lg border px-3 py-3"
+        className="fe-input"
       />
     </label>
   );
 }
 
 export default AdminDashboardPage;
-

@@ -220,6 +220,7 @@ export const updateRestaurantApproval = asyncHandler(async (request, response) =
   restaurant.approvedAt =
     request.body.approvalStatus === 'approved' ? new Date() : undefined;
   await restaurant.save();
+  await restaurant.populate('owner', 'name email phone role');
 
   response.status(200).json({
     success: true,

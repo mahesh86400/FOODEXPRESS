@@ -29,6 +29,7 @@ function removeUndefinedFields(fields) {
 function validateDiscountedPrice(regularPrice, discountedPrice) {
   if (
     discountedPrice !== undefined &&
+    discountedPrice !== null &&
     Number(discountedPrice) >= Number(regularPrice)
   ) {
     throw new AppError(
@@ -106,9 +107,21 @@ export const updateFood = asyncHandler(async (request, response) => {
     throw new AppError('Food item not found', 404);
   }
 
+  const clearDiscount =
+    request.body.discountedPrice === null ||
+    request.body.discountedPrice === '';
+  const updatePayload = clearDiscount
+    ? {
+        $set: Object.fromEntries(
+          Object.entries(fields).filter(([key]) => key !== 'discountedPrice'),
+        ),
+        $unset: { discountedPrice: '' },
+      }
+    : fields;
+
   validateDiscountedPrice(
     fields.price ?? existingFood.price,
-    fields.discountedPrice ?? existingFood.discountedPrice,
+    clearDiscount ? undefined : (fields.discountedPrice ?? existingFood.discountedPrice),
   );
 
   const food = await Food.findOneAndUpdate(
@@ -117,7 +130,7 @@ export const updateFood = asyncHandler(async (request, response) => {
       restaurant: restaurant._id,
       isActive: true,
     },
-    fields,
+    updatePayload,
     { new: true, runValidators: true },
   );
 

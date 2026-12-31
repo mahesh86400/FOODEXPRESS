@@ -1,29 +1,25 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import AuthLayout from '../../components/auth/AuthLayout';
 import FormField from '../../components/auth/FormField';
 import { AuthFormSkeleton } from '../../components/loading/Skeleton';
 import { clearError, register } from '../../redux/authSlice';
-import { DEMO_REGISTER_DATA } from '../../utils/demoData';
 import { getPostLoginPath } from '../../utils/authNavigation';
+
+const initialForm = {
+  name: '',
+  email: '',
+  phone: '',
+  password: '',
+  role: '',
+};
 
 function RegisterPage() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
   const { loading, error, user } = useSelector((state) => state.auth);
-  const [formData, setFormData] = useState(() => {
-    const requestedRole = searchParams.get('role');
-    return ['customer', 'restaurant', 'delivery'].includes(requestedRole)
-      ? { ...DEMO_REGISTER_DATA, role: requestedRole }
-      : DEMO_REGISTER_DATA;
-  });
-  const roleDescriptions = [
-    'Customer: order food and track deliveries.',
-    'Restaurant owner: manage your restaurant, menu, and orders.',
-    'Delivery partner: complete deliveries assigned by an admin.',
-  ];
+  const [formData, setFormData] = useState(initialForm);
 
   useEffect(() => {
     if (user) {
@@ -41,25 +37,33 @@ function RegisterPage() {
 
   function handleSubmit(event) {
     event.preventDefault();
-    dispatch(register(formData));
+    dispatch(
+      register({
+        ...formData,
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        phone: formData.phone.trim(),
+      }),
+    );
   }
 
   if (loading) {
     return (
-      <AuthLayout title="Create your account" subtitle="Join FoodExpress in a few steps">
+      <AuthLayout title="Create your account" subtitle="Join FoodExpress in seconds">
         <AuthFormSkeleton />
       </AuthLayout>
     );
   }
 
   return (
-    <AuthLayout title="Create your account" subtitle="Join FoodExpress in a few steps">
-      <form onSubmit={handleSubmit} className="space-y-5">
+    <AuthLayout title="Create your account" subtitle="Join FoodExpress in seconds">
+      <form onSubmit={handleSubmit} className="space-y-4">
         <FormField
           label="Full name"
           name="name"
           value={formData.name}
           onChange={handleChange}
+          placeholder="Your full name"
           autoComplete="name"
           required
         />
@@ -69,16 +73,22 @@ function RegisterPage() {
           type="email"
           value={formData.email}
           onChange={handleChange}
+          placeholder="you@example.com"
           autoComplete="email"
           required
         />
         <FormField
           label="Phone number"
           name="phone"
+          type="tel"
           value={formData.phone}
           onChange={handleChange}
+          placeholder="10-digit mobile number"
           autoComplete="tel"
+          inputMode="numeric"
+          pattern="[6-9][0-9]{9}"
           maxLength={10}
+          title="Enter a valid 10-digit Indian phone number"
           required
         />
         <FormField
@@ -87,49 +97,46 @@ function RegisterPage() {
           type="password"
           value={formData.password}
           onChange={handleChange}
+          placeholder="At least 8 characters"
           autoComplete="new-password"
           minLength={8}
           required
         />
-        <div className="rounded-xl bg-slate-50 p-4 text-sm text-slate-700">
-          <p className="font-bold">Choose the account that fits you</p>
-          <ul className="mt-2 space-y-1.5">
-            {roleDescriptions.map((description) => (
-              <li key={description}>{description}</li>
-            ))}
-          </ul>
-        </div>
+
         <label className="block">
-          <span className="mb-2 block text-sm font-semibold text-slate-700">
-            I am registering as
+          <span className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+            Account type
           </span>
           <select
             name="role"
             value={formData.role}
             onChange={handleChange}
-            className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3"
+            className="fe-input"
+            required
           >
+            <option value="" disabled>
+              Select account type
+            </option>
             <option value="customer">Customer</option>
-            <option value="restaurant">Restaurant owner</option>
-            <option value="delivery">Delivery partner</option>
+            <option value="restaurant">Restaurant Owner</option>
+            <option value="delivery">Delivery Partner</option>
           </select>
         </label>
+
         {error && (
-          <div className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div role="alert" className="fe-alert-error">
             {error}
           </div>
         )}
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full rounded-xl bg-brand-600 px-5 py-3 font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {loading ? 'Creating account...' : 'Create account'}
+
+        <button type="submit" disabled={loading} className="fe-btn-primary w-full">
+          {loading ? 'Creating account...' : 'Sign Up'}
         </button>
       </form>
-      <p className="mt-6 text-center text-sm text-slate-600">
+
+      <p className="mt-6 text-center text-sm text-slate-600 dark:text-slate-400">
         Already have an account?{' '}
-        <Link to="/login" className="font-semibold text-brand-700">
+        <Link to="/login" className="font-bold text-brand-700 hover:underline dark:text-brand-400">
           Login
         </Link>
       </p>
@@ -138,4 +145,3 @@ function RegisterPage() {
 }
 
 export default RegisterPage;
-

@@ -58,6 +58,10 @@ const orderSlice = createSlice({
     },
     clearSelectedOrder(state) {
       state.selectedOrder = null;
+      state.error = '';
+    },
+    markOrdersStale(state) {
+      state.loaded = false;
     },
   },
   extraReducers: (builder) => {
@@ -69,6 +73,15 @@ const orderSlice = createSlice({
       .addCase(placeOrder.fulfilled, (state, action) => {
         state.loading = false;
         state.currentOrder = action.payload.order;
+        state.loaded = false;
+        if (action.payload.order?._id && !action.payload.razorpayOrderId) {
+          const exists = state.orders.some(
+            (order) => order._id === action.payload.order._id,
+          );
+          if (!exists) {
+            state.orders.unshift(action.payload.order);
+          }
+        }
       })
       .addCase(placeOrder.rejected, (state, action) => {
         state.loading = false;
@@ -103,6 +116,6 @@ const orderSlice = createSlice({
   },
 });
 
-export const { clearCurrentOrder, clearSelectedOrder } = orderSlice.actions;
+export const { clearCurrentOrder, clearSelectedOrder, markOrdersStale } = orderSlice.actions;
 export default orderSlice.reducer;
 

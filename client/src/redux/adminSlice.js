@@ -169,23 +169,43 @@ const adminSlice = createSlice({
           (restaurant) => restaurant._id === action.payload._id,
         );
         if (index >= 0) {
-          state.restaurants[index] = action.payload;
+          state.restaurants[index] = {
+            ...state.restaurants[index],
+            ...action.payload,
+          };
         }
+        state.stats.pendingRestaurants = state.restaurants.filter(
+          (restaurant) =>
+            restaurant.approvalStatus === 'pending' && restaurant.isActive !== false,
+        ).length;
       })
       .addCase(assignPartner.fulfilled, (state, action) => {
         const orderId = action.payload.order;
+        const partner = state.partners.find(
+          (item) => item._id === action.payload.partner,
+        );
         const index = state.orders.findIndex((order) => order._id === orderId);
         if (index >= 0) {
           state.orders[index].status = 'assigned';
+          if (partner) {
+            state.orders[index].deliveryPartner = {
+              _id: partner._id,
+              name: partner.name,
+              phone: partner.phone,
+            };
+          }
         }
       })
       .addCase(addCoupon.fulfilled, (state, action) => {
-        state.coupons.push(action.payload);
+        state.coupons.unshift(action.payload);
       })
       .addCase(removeCoupon.fulfilled, (state, action) => {
-        state.coupons = state.coupons.filter(
-          (coupon) => coupon._id !== action.payload,
+        const index = state.coupons.findIndex(
+          (coupon) => coupon._id === action.payload,
         );
+        if (index >= 0) {
+          state.coupons[index].isActive = false;
+        }
       })
       .addMatcher(
         (action) =>

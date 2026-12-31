@@ -86,6 +86,21 @@ const deliverySlice = createSlice({
         if (index >= 0) {
           state.deliveries[index] = action.payload;
         }
+        const completed = state.deliveries.filter(
+          (delivery) => delivery.status === 'delivered',
+        );
+        const active = state.deliveries.filter(
+          (delivery) => delivery.status !== 'delivered',
+        );
+        state.stats = {
+          totalDeliveries: state.deliveries.length,
+          activeDeliveries: active.length,
+          completedDeliveries: completed.length,
+          earnings: completed.reduce(
+            (total, delivery) => total + Number(delivery.earnings || 0),
+            0,
+          ),
+        };
       })
       .addCase(changeDeliveryStatus.rejected, (state, action) => {
         state.loading = false;

@@ -78,6 +78,29 @@ const restaurantOrderSlice = createSlice({
         if (index >= 0) {
           state.orders[index] = action.payload;
         }
+        const activeStatuses = [
+          'placed',
+          'accepted',
+          'preparing',
+          'ready_for_pickup',
+          'assigned',
+          'picked_up',
+          'out_for_delivery',
+        ];
+        const completedOrders = state.orders.filter(
+          (order) => order.status === 'delivered',
+        );
+        state.stats = {
+          totalOrders: state.orders.length,
+          activeOrders: state.orders.filter((order) =>
+            activeStatuses.includes(order.status),
+          ).length,
+          completedOrders: completedOrders.length,
+          revenue: completedOrders.reduce(
+            (total, order) => total + Number(order.totals?.total || 0),
+            0,
+          ),
+        };
       })
       .addCase(changeRestaurantOrderStatus.rejected, (state, action) => {
         state.loading = false;

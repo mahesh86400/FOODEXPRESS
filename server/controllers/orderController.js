@@ -37,26 +37,6 @@ export const placeOrder = asyncHandler(async (request, response) => {
   }
 
   const isOnlinePayment = request.body.paymentMethod !== 'cod';
-  if (isOnlinePayment) {
-    const existingOrder = await Order.findOne({
-      customer: request.user._id,
-      'payment.status': 'pending',
-      'payment.method': { $ne: 'cod' },
-      'payment.razorpayOrderId': { $ne: '' },
-    }).sort({ createdAt: -1 });
-
-    if (existingOrder) {
-      const razorpayOrder = await getRazorpayClient().orders.fetch(
-        existingOrder.payment.razorpayOrderId,
-      );
-      response.status(200).json({
-        success: true,
-        ...getPaymentResponse(existingOrder, razorpayOrder),
-      });
-      return;
-    }
-  }
-
   const customer = await User.findById(request.user._id);
   const deliveryAddress = customer.addresses.id(request.body.addressId);
 
@@ -100,17 +80,62 @@ export const placeOrder = asyncHandler(async (request, response) => {
     };
   });
 
-  const subtotal = orderItems.reduce(
-    (total, item) => total + item.price * item.quantity,
-    0,
-  );
+  const subtotal = Math.round(
+    orderItems.reduce((total, item) => total + item.price * item.quantity, 0) * 100,
+  ) / 100;
   const deliveryFee = restaurant.deliveryFee;
   const tax = Math.round(subtotal * 0.05 * 100) / 100;
   const discount = 0;
-  const total = subtotal + deliveryFee + tax - discount;
+  const total = Math.round((subtotal + deliveryFee + tax - discount) * 100) / 100;
   const addressSnapshot = deliveryAddress.toObject();
   delete addressSnapshot._id;
   delete addressSnapshot.isDefault;
+
+  if (isOnlinePayment) {
+    const existingOrder = await Order.findOne({
+      customer: request.user._id,
+      'payment.status': 'pending',
+      'payment.method': { $ne: 'cod' },
+      'payment.razorpayOrderId': { $ne: '' },
+      status: 'placed',
+    }).sort({ createdAt: -1 });
+
+    if (existingOrder) {
+      const sameRestaurant =
+        existingOrder.restaurant.toString() === restaurant._id.toString();
+      const sameTotal = Math.abs(existingOrder.totals.total - total) < 0.01;
+      const sameItems =
+        existingOrder.items.length === orderItems.length &&
+        existingOrder.items.every(
+          (item, index) =>
+            item.food.toString() === orderItems[index].food.toString() &&
+            item.quantity === orderItems[index].quantity,
+        );
+      const sameAddress =
+        existingOrder.deliveryAddress?.addressLine === addressSnapshot.addressLine &&
+        existingOrder.deliveryAddress?.pincode === addressSnapshot.pincode;
+
+      if (sameRestaurant && sameTotal && sameItems && sameAddress) {
+        const razorpayOrder = await getRazorpayClient().orders.fetch(
+          existingOrder.payment.razorpayOrderId,
+        );
+        response.status(200).json({
+          success: true,
+          ...getPaymentResponse(existingOrder, razorpayOrder),
+        });
+        return;
+      }
+
+      existingOrder.status = 'cancelled';
+      existingOrder.payment.status = 'failed';
+      existingOrder.statusHistory.push({
+        status: 'cancelled',
+        timestamp: new Date(),
+        note: 'Replaced by updated checkout cart',
+      });
+      await existingOrder.save();
+    }
+  }
 
   const order = await Order.create({
     customer: request.user._id,
@@ -144,6 +169,7 @@ export const placeOrder = asyncHandler(async (request, response) => {
 
   if (!isOnlinePayment) {
     await Cart.findByIdAndDelete(cart._id);
+    await order.populate('restaurant', 'name image');
     response.status(201).json({
       success: true,
       order,
@@ -207,6 +233,7 @@ export const verifyOrderPayment = asyncHandler(async (request, response) => {
     await order.save();
   }
   await Cart.deleteOne({ customer: request.user._id });
+  await order.populate('restaurant', 'name image');
 
   response.status(200).json({
     success: true,
