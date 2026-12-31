@@ -100,6 +100,20 @@ function SideMenu() {
   const sheetRef = useRef(null);
   const isClosingRef = useRef(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+
+  useEffect(() => {
+    document.body.classList.toggle('sidebar-collapsed', collapsed);
+    const wrapper = document.querySelector('.lg\\:pl-64');
+    if (wrapper) {
+      wrapper.style.paddingLeft = collapsed ? '0px' : '';
+    }
+    return () => {
+      document.body.classList.remove('sidebar-collapsed');
+      const w = document.querySelector('.lg\\:pl-64');
+      if (w) w.style.paddingLeft = '';
+    };
+  }, [collapsed]);
 
   const shouldHide = !user || HIDDEN_SIDEBAR_PATHS.includes(location.pathname);
 
@@ -243,12 +257,21 @@ function SideMenu() {
               Food<span className="text-brand-600 dark:text-brand-400">Express</span>
             </span>
           </Link>
-          {isMobile && (
+          {isMobile ? (
             <button
               type="button"
               onClick={closeDrawer}
               aria-label="Close sidebar"
               autoFocus
+              className="grid h-9 w-9 place-items-center rounded-xl border border-slate-200 text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              <X size={18} />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setCollapsed(true)}
+              aria-label="Collapse sidebar"
               className="grid h-9 w-9 place-items-center rounded-xl border border-slate-200 text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               <X size={18} />
@@ -333,9 +356,21 @@ function SideMenu() {
   return (
     <>
       {/* Desktop fixed left sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900 lg:block">
-        {renderSidebarContent(false)}
-      </aside>
+      {!collapsed && (
+        <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900 lg:block">
+          {renderSidebarContent(false)}
+        </aside>
+      )}
+      {collapsed && (
+        <button
+          type="button"
+          onClick={() => setCollapsed(false)}
+          aria-label="Open sidebar"
+          className="fixed left-4 top-4 z-50 grid h-10 w-10 place-items-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+        >
+          <Menu size={20} />
+        </button>
+      )}
 
       {/* Mobile compact top bar */}
       <header className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-200/80 bg-white/95 px-4 py-3 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/90 lg:hidden">

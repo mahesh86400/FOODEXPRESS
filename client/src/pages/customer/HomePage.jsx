@@ -8,7 +8,6 @@ import {
   ShoppingBag,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import PublicHeader from '../../components/PublicHeader';
 
 const foodCategories = [
   {
@@ -55,8 +54,6 @@ function HomePage() {
 
   return (
     <main className="min-h-screen bg-slate-50 dark:bg-slate-950">
-      <PublicHeader />
-
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
         {/* Hero */}
         <section className="relative overflow-hidden rounded-3xl bg-slate-950 px-6 py-12 text-white shadow-lift sm:px-12 sm:py-16">

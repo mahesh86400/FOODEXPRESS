@@ -22,6 +22,7 @@ import RestaurantListPage from './pages/customer/RestaurantListPage';
 import FoodDashboardPage from './pages/restaurant/FoodDashboardPage';
 import RestaurantDashboardPage from './pages/restaurant/RestaurantDashboardPage';
 import RestaurantOrdersPage from './pages/restaurant/RestaurantOrdersPage';
+import MainLayout from './layouts/MainLayout';
 import { getMe } from './redux/authSlice';
 
 function App() {
@@ -43,116 +44,118 @@ function App() {
       <SideMenu />
       <div className={showSidebar ? 'lg:pl-64' : ''}>
       <Routes>
-      <Route path="/" element={<HomePage />} />
-      <Route path="/restaurants" element={<RestaurantListPage />} />
-      <Route path="/restaurants/:id" element={<RestaurantDetailsPage />} />
-      <Route
-        path="/customer/dashboard"
-        element={
-          <ProtectedRoute allowedRoles={['customer']}>
-            <CustomerDashboardPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/cart"
-        element={
-          <ProtectedRoute allowedRoles={['customer']}>
-            <CartPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/addresses"
-        element={
-          <ProtectedRoute allowedRoles={['customer']}>
-            <AddressesPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/checkout"
-        element={
-          <ProtectedRoute allowedRoles={['customer']}>
-            <CheckoutPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/orders"
-        element={
-          <ProtectedRoute allowedRoles={['customer']}>
-            <OrderHistoryPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/orders/:id/tracking"
-        element={
-          <ProtectedRoute allowedRoles={['customer']}>
-            <OrderTrackingPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/orders/:id/review"
-        element={
-          <ProtectedRoute allowedRoles={['customer']}>
-            <ReviewPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
-      <Route
-        path="/dashboard"
-        element={
-          <ProtectedRoute>
-            <DashboardPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/restaurant/dashboard"
-        element={
-          <ProtectedRoute allowedRoles={['restaurant']}>
-            <RestaurantDashboardPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/restaurant/foods"
-        element={
-          <ProtectedRoute allowedRoles={['restaurant']}>
-            <FoodDashboardPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/restaurant/orders"
-        element={
-          <ProtectedRoute allowedRoles={['restaurant']}>
-            <RestaurantOrdersPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/delivery/dashboard"
-        element={
-          <ProtectedRoute allowedRoles={['delivery']}>
-            <DeliveryDashboardPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/admin/dashboard"
-        element={
-          <ProtectedRoute allowedRoles={['admin']}>
-            <AdminDashboardPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route path="*" element={<NotFoundPage />} />
+        <Route path="/" element={<MainLayout />}>
+          <Route index element={<HomePage />} />
+          <Route path="restaurants" element={<RestaurantListPage />} />
+          <Route path="restaurants/:id" element={<RestaurantDetailsPage />} />
+          <Route
+            path="customer/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={['customer']}>
+                <CustomerDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="cart"
+            element={
+              <ProtectedRoute allowedRoles={['customer']}>
+                <CartPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="addresses"
+            element={
+              <ProtectedRoute allowedRoles={['customer']}>
+                <AddressesPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="checkout"
+            element={
+              <ProtectedRoute allowedRoles={['customer']}>
+                <CheckoutPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="orders"
+            element={
+              <ProtectedRoute allowedRoles={['customer']}>
+                <OrderHistoryPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="orders/:id/tracking"
+            element={
+              <ProtectedRoute allowedRoles={['customer']}>
+                <OrderTrackingPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="orders/:id/review"
+            element={
+              <ProtectedRoute allowedRoles={['customer']}>
+                <ReviewPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="dashboard"
+            element={
+              <ProtectedRoute>
+                <DashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="restaurant/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={['restaurant']}>
+                <RestaurantDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="restaurant/foods"
+            element={
+              <ProtectedRoute allowedRoles={['restaurant']}>
+                <FoodDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="restaurant/orders"
+            element={
+              <ProtectedRoute allowedRoles={['restaurant']}>
+                <RestaurantOrdersPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="delivery/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={['delivery']}>
+                <DeliveryDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="admin/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <AdminDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+        <Route path="login" element={<LoginPage />} />
+        <Route path="register" element={<RegisterPage />} />
       </Routes>
       </div>
     </>

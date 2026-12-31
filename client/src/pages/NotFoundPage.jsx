@@ -1,12 +1,9 @@
 import { ArrowLeft, UtensilsCrossed } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
-import PublicHeader from '../components/PublicHeader';
-
 function NotFoundPage() {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
-      <PublicHeader />
       <main className="grid min-h-[80vh] place-items-center px-5 text-center">
       <div className="max-w-md">
         <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-brand-100 text-brand-600 dark:bg-brand-950/60 dark:text-brand-400">

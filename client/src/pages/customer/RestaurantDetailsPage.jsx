@@ -10,7 +10,6 @@ import {
 } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import PublicHeader from '../../components/PublicHeader';
 import VegBadge from '../../components/VegBadge';
 import { PageSkeleton } from '../../components/loading/Skeleton';
 import {
@@ -115,7 +114,6 @@ function RestaurantDetailsPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
-      {!user && <PublicHeader />}
       <main className="pb-24">
       <div className="relative h-64 w-full overflow-hidden bg-slate-900 sm:h-80">
         <img

@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useSearchParams } from 'react-router-dom';
-import PublicHeader from '../../components/PublicHeader';
 import FoodSearchCard from '../../components/customer/FoodSearchCard';
 import RestaurantCard from '../../components/customer/RestaurantCard';
 import { CardGridSkeleton } from '../../components/loading/Skeleton';
@@ -94,7 +93,6 @@ function RestaurantListPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
-      {!user && <PublicHeader />}
       <main className="px-4 py-8 sm:px-6 sm:py-10">
       <section className="mx-auto max-w-6xl">
         <div className="flex flex-wrap items-end justify-between gap-4">
