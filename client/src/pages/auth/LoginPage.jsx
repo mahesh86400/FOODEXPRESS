@@ -12,11 +12,19 @@ const initialForm = {
   password: '',
 };
 
+const roles = [
+  { value: 'customer', label: 'Customer' },
+  { value: 'restaurant', label: 'Restaurant Owner' },
+  { value: 'delivery', label: 'Delivery Partner' },
+  { value: 'admin', label: 'Admin' },
+];
+
 function LoginPage() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { loading, error, user } = useSelector((state) => state.auth);
   const [formData, setFormData] = useState(initialForm);
+  const [role, setRole] = useState('customer');
 
   useEffect(() => {
     if (user) {
@@ -38,6 +46,7 @@ function LoginPage() {
       login({
         email: formData.email.trim(),
         password: formData.password,
+        role,
       }),
     );
   }
@@ -52,9 +61,26 @@ function LoginPage() {
 
   return (
     <AuthLayout
-      title="Welcome back"
+      title={`Login as ${roles.find((r) => r.value === role)?.label}`}
       subtitle="Enter your email and password to access your dashboard."
     >
+      <div className="mb-5 grid grid-cols-2 gap-2">
+        {roles.map((r) => (
+          <button
+            key={r.value}
+            type="button"
+            onClick={() => setRole(r.value)}
+            className={`rounded-xl border px-3 py-2 text-sm font-semibold transition ${
+              role === r.value
+                ? 'border-brand-600 bg-brand-600 text-white'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+            }`}
+          >
+            {r.label}
+          </button>
+        ))}
+      </div>
+
       <form onSubmit={handleSubmit} className="space-y-5">
         <FormField
           label="Email"

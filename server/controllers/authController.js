@@ -42,11 +42,15 @@ export const register = asyncHandler(async (request, response) => {
 });
 
 export const login = asyncHandler(async (request, response) => {
-  const { email, password } = request.body;
+  const { email, password, role } = request.body;
   const user = await User.findOne({ email: email.toLowerCase() }).select('+password');
 
   if (!user || !(await user.comparePassword(password))) {
     throw new AppError('Invalid email or password', 401);
+  }
+
+  if (role && user.role !== role) {
+    throw new AppError('Selected role does not match this account', 403);
   }
 
   if (!user.isActive) {
