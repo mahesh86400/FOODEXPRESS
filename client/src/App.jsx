@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import ProtectedRoute from './components/auth/ProtectedRoute';
@@ -29,6 +29,7 @@ function App() {
   const dispatch = useDispatch();
   const location = useLocation();
   const { token, user } = useSelector((state) => state.auth);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const showSidebar = Boolean(
     user && !HIDDEN_SIDEBAR_PATHS.includes(location.pathname),
   );
@@ -41,8 +42,8 @@ function App() {
 
   return (
     <>
-      <SideMenu />
-      <div className={showSidebar ? 'lg:pl-64' : ''}>
+      <SideMenu collapsed={sidebarCollapsed} setCollapsed={setSidebarCollapsed} />
+      <div className={showSidebar && !sidebarCollapsed ? 'lg:pl-64' : ''}>
       <Routes>
         <Route path="/" element={<MainLayout />}>
           <Route index element={<HomePage />} />

@@ -88,7 +88,7 @@ function getInitials(name = '') {
 
 export const HIDDEN_SIDEBAR_PATHS = ['/', '/login', '/register'];
 
-function SideMenu() {
+function SideMenu({ collapsed, setCollapsed }) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
@@ -100,20 +100,9 @@ function SideMenu() {
   const sheetRef = useRef(null);
   const isClosingRef = useRef(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
 
-  useEffect(() => {
-    document.body.classList.toggle('sidebar-collapsed', collapsed);
-    const wrapper = document.querySelector('.lg\\:pl-64');
-    if (wrapper) {
-      wrapper.style.paddingLeft = collapsed ? '0px' : '';
-    }
-    return () => {
-      document.body.classList.remove('sidebar-collapsed');
-      const w = document.querySelector('.lg\\:pl-64');
-      if (w) w.style.paddingLeft = '';
-    };
-  }, [collapsed]);
+  // collapsed state is managed by parent (App) via props
+
 
   const shouldHide = !user || HIDDEN_SIDEBAR_PATHS.includes(location.pathname);
 
