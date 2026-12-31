@@ -45,7 +45,11 @@ export const login = asyncHandler(async (request, response) => {
   const { email, password, role } = request.body;
   const user = await User.findOne({ email: email.toLowerCase() }).select('+password');
 
-  if (!user || !(await user.comparePassword(password))) {
+  if (!user) {
+    throw new AppError('User not registered', 404);
+  }
+
+  if (!(await user.comparePassword(password))) {
     throw new AppError('Invalid email or password', 401);
   }
 
