@@ -4,6 +4,7 @@ import { Route, Routes } from 'react-router-dom';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import SideMenu from './components/SideMenu';
 import DashboardPage from './pages/DashboardPage';
+import CustomerDashboardPage from './pages/customer/CustomerDashboardPage';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
 import DeliveryDashboardPage from './pages/delivery/DeliveryDashboardPage';
 import LoginPage from './pages/auth/LoginPage';
@@ -40,6 +41,14 @@ function App() {
       <Route path="/" element={<HomePage />} />
       <Route path="/restaurants" element={<RestaurantListPage />} />
       <Route path="/restaurants/:id" element={<RestaurantDetailsPage />} />
+      <Route
+        path="/customer/dashboard"
+        element={
+          <ProtectedRoute allowedRoles={['customer']}>
+            <CustomerDashboardPage />
+          </ProtectedRoute>
+        }
+      />
       <Route
         path="/cart"
         element={

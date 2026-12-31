@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
+import { ClipboardList, DollarSign, Menu as MenuIcon, Store } from 'lucide-react';
 import { PageSkeleton } from '../../components/loading/Skeleton';
 import {
   clearRestaurantError,
@@ -8,6 +9,7 @@ import {
   saveRestaurant,
   uploadImage,
 } from '../../redux/restaurantSlice';
+import { loadRestaurantOrders } from '../../redux/restaurantOrderSlice';
 import { getImageUrl } from '../../utils/imageUrl';
 import { DEMO_RESTAURANT_FORM } from '../../utils/demoData';
 
@@ -18,6 +20,11 @@ function RestaurantDashboardPage() {
   const { restaurant, loading, loaded, error } = useSelector(
     (state) => state.restaurant,
   );
+  const {
+    orders: restaurantOrders,
+    stats: orderStats,
+    loaded: ordersLoaded,
+  } = useSelector((state) => state.restaurantOrder);
   const [formData, setFormData] = useState(emptyForm);
 
   useEffect(() => {
@@ -25,6 +32,12 @@ function RestaurantDashboardPage() {
       dispatch(loadMyRestaurant());
     }
   }, [dispatch, loaded]);
+
+  useEffect(() => {
+    if (restaurant && !ordersLoaded) {
+      dispatch(loadRestaurantOrders());
+    }
+  }, [dispatch, ordersLoaded, restaurant]);
 
   useEffect(() => {
     if (restaurant) {
@@ -140,6 +153,39 @@ function RestaurantDashboardPage() {
           )}
         </div>
 
+        <div className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <ActionCard
+            title="New orders"
+            value={restaurantOrders.filter((order) => order.status === 'placed').length}
+            description="Review and accept orders from customers."
+            to="/restaurant/orders"
+            action="Open orders"
+            icon={ClipboardList}
+          />
+          <ActionCard
+            title="Manage menu"
+            description="Add dishes and update availability."
+            to="/restaurant/foods"
+            action="Open menu"
+            icon={MenuIcon}
+          />
+          <ActionCard
+            title="Restaurant details"
+            description="Update your profile, hours, and delivery details."
+            to="#restaurant-details"
+            action={restaurant ? 'Edit details' : 'Set up restaurant'}
+            icon={Store}
+          />
+          <ActionCard
+            title="Sales"
+            value={`₹${orderStats.revenue || 0}`}
+            description="Total from completed orders."
+            to="/restaurant/orders"
+            action="View sales"
+            icon={DollarSign}
+          />
+        </div>
+
         {restaurant?.image && (
           <img
             src={getImageUrl(restaurant.image)}
@@ -161,6 +207,7 @@ function RestaurantDashboardPage() {
         )}
 
         <form
+          id="restaurant-details"
           onSubmit={handleSubmit}
           className="grid gap-5 rounded-2xl bg-white p-6 shadow-sm md:grid-cols-2"
         >
@@ -214,6 +261,29 @@ function RestaurantDashboardPage() {
         </form>
       </section>
     </main>
+  );
+}
+
+function ActionCard({ title, value, description, to, action, icon: Icon }) {
+  return (
+    <article className="flex min-h-60 flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="flex items-center gap-3">
+        <span className="grid h-11 w-11 place-items-center rounded-xl bg-brand-50 text-brand-700">
+          <Icon size={23} />
+        </span>
+        <h2 className="text-lg font-bold text-slate-950">{title}</h2>
+      </div>
+      {value !== undefined && (
+        <p className="mt-4 text-2xl font-extrabold text-slate-950">{value}</p>
+      )}
+      <p className="mt-3 flex-1 leading-6 text-slate-600">{description}</p>
+      <Link
+        to={to}
+        className="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-600 px-4 py-3 text-sm font-bold text-white hover:bg-brand-700"
+      >
+        {action}
+      </Link>
+    </article>
   );
 }
 

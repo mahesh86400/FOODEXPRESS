@@ -19,6 +19,11 @@ function RegisterPage() {
       ? { ...DEMO_REGISTER_DATA, role: requestedRole }
       : DEMO_REGISTER_DATA;
   });
+  const roleDescriptions = [
+    'Customer: order food and track deliveries.',
+    'Restaurant owner: manage your restaurant, menu, and orders.',
+    'Delivery partner: complete deliveries assigned by an admin.',
+  ];
 
   useEffect(() => {
     if (user) {
@@ -86,6 +91,14 @@ function RegisterPage() {
           minLength={8}
           required
         />
+        <div className="rounded-xl bg-slate-50 p-4 text-sm text-slate-700">
+          <p className="font-bold">Choose the account that fits you</p>
+          <ul className="mt-2 space-y-1.5">
+            {roleDescriptions.map((description) => (
+              <li key={description}>{description}</li>
+            ))}
+          </ul>
+        </div>
         <label className="block">
           <span className="mb-2 block text-sm font-semibold text-slate-700">
             I am registering as

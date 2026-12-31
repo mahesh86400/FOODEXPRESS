@@ -24,6 +24,7 @@ export const loadAdminData = createAsyncThunk(
       const [
         stats,
         customers,
+        restaurantOwners,
         restaurants,
         orders,
         partners,
@@ -31,12 +32,21 @@ export const loadAdminData = createAsyncThunk(
       ] = await Promise.all([
         fetchDashboardStats(),
         fetchAdminUsers('customer'),
+        fetchAdminUsers('restaurant'),
         fetchAdminRestaurants(),
         fetchAdminOrders(),
         fetchDeliveryPartners(),
         fetchCoupons(),
       ]);
-      return { stats, customers, restaurants, orders, partners, coupons };
+      return {
+        stats,
+        customers,
+        restaurantOwners,
+        restaurants,
+        orders,
+        partners,
+        coupons,
+      };
     } catch (error) {
       return rejectWithValue(getErrorMessage(error));
     }
@@ -104,6 +114,7 @@ const adminSlice = createSlice({
   initialState: {
     stats: {},
     customers: [],
+    restaurantOwners: [],
     restaurants: [],
     orders: [],
     partners: [],
@@ -145,6 +156,12 @@ const adminSlice = createSlice({
         );
         if (partnerIndex >= 0) {
           state.partners[partnerIndex] = action.payload;
+        }
+        const ownerIndex = state.restaurantOwners.findIndex(
+          (owner) => owner._id === action.payload._id,
+        );
+        if (ownerIndex >= 0) {
+          state.restaurantOwners[ownerIndex] = action.payload;
         }
       })
       .addCase(changeRestaurantApproval.fulfilled, (state, action) => {

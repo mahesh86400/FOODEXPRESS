@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
+import OrderStatusBadge from '../../components/OrderStatusBadge';
 import { PageSkeleton } from '../../components/loading/Skeleton';
 import { loadOrders } from '../../redux/orderSlice';
 
@@ -40,9 +41,7 @@ function OrderHistoryPage() {
                     {order.items.length} item(s) · {order.payment.method}
                   </p>
                 </div>
-                <span className="rounded-full bg-brand-100 px-4 py-2 text-sm font-semibold text-brand-700">
-                  {order.status.replaceAll('_', ' ')}
-                </span>
+                <OrderStatusBadge status={order.status} />
               </div>
               <div className="mt-5 flex items-center justify-between border-t pt-5">
                 <span className="text-sm text-slate-500">

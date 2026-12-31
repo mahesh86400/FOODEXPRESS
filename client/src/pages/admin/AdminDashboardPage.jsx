@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { useSearchParams } from 'react-router-dom';
+import OrderStatusBadge from '../../components/OrderStatusBadge';
 import { PageSkeleton } from '../../components/loading/Skeleton';
 import {
   addCoupon,
@@ -14,9 +16,8 @@ import { DEMO_COUPON_FORM } from '../../utils/demoData';
 
 const tabs = [
   'Overview',
-  'Customers',
+  'Users',
   'Restaurants',
-  'Delivery partners',
   'Orders',
   'Coupons',
 ];
@@ -28,6 +29,7 @@ function AdminDashboardPage() {
   const {
     stats,
     customers,
+    restaurantOwners,
     restaurants,
     orders,
     partners,
@@ -36,7 +38,9 @@ function AdminDashboardPage() {
     loaded,
     error,
   } = useSelector((state) => state.admin);
-  const [activeTab, setActiveTab] = useState('Overview');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get('tab');
+  const activeTab = tabs.includes(requestedTab) ? requestedTab : 'Overview';
   const [selectedPartners, setSelectedPartners] = useState({});
   const [couponForm, setCouponForm] = useState(emptyCoupon);
 
@@ -75,6 +79,10 @@ function AdminDashboardPage() {
     setCouponForm(emptyCoupon);
   }
 
+  function selectTab(tab) {
+    setSearchParams(tab === 'Overview' ? {} : { tab });
+  }
+
   if (!loaded) {
     return <PageSkeleton cards={3} />;
   }
@@ -89,7 +97,7 @@ function AdminDashboardPage() {
               <button
                 key={tab}
                 type="button"
-                onClick={() => setActiveTab(tab)}
+                onClick={() => selectTab(tab)}
                 className={`rounded-lg px-4 py-3 text-left text-sm font-semibold ${
                   activeTab === tab ? 'bg-brand-600' : 'text-slate-300'
                 }`}
@@ -112,7 +120,14 @@ function AdminDashboardPage() {
           )}
 
           {activeTab === 'Overview' && (
-            <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <AdminActionCard title="Users" summary={`${customers.length + restaurantOwners.length + partners.length} accounts`} description="Manage customers, restaurant owners, and delivery partners." onClick={() => selectTab('Users')} />
+              <AdminActionCard title="Restaurants" summary={`${restaurants.length} restaurants`} description="Review profiles and approval status." onClick={() => selectTab('Restaurants')} />
+              <AdminActionCard title="Orders" summary={`${orders.length} orders`} description="Review orders and assign delivery partners." onClick={() => selectTab('Orders')} />
+              <AdminActionCard title="Coupons" summary={`${coupons.length} coupons`} description="Create or deactivate customer coupons." onClick={() => selectTab('Coupons')} />
+            </div>
+            <div className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               <StatCard label="Customers" value={stats.customers} />
               <StatCard label="Restaurants" value={stats.restaurants} />
               <StatCard label="Delivery partners" value={stats.deliveryPartners} />
@@ -120,31 +135,48 @@ function AdminDashboardPage() {
               <StatCard label="Total orders" value={stats.orders} />
               <StatCard label="Delivered revenue" value={`₹${stats.revenue}`} />
             </div>
+            </>
           )}
 
-          {activeTab === 'Customers' && (
-            <div className="mt-8 space-y-3">
-              {customers.map((customer) => (
-                <AdminRow key={customer._id}>
-                  <div>
-                    <strong>{customer.name}</strong>
-                    <p className="text-sm text-slate-500">{customer.email}</p>
+          {activeTab === 'Users' && (
+            <div className="mt-8 space-y-8">
+              {[
+                { title: 'Customers', entries: customers },
+                { title: 'Restaurant owners', entries: restaurantOwners },
+                { title: 'Delivery partners', entries: partners },
+              ].map((group) => (
+                <section key={group.title}>
+                  <h3 className="mb-3 text-xl font-bold">{group.title}</h3>
+                  <div className="space-y-3">
+                    {group.entries.map((person) => (
+                      <AdminRow key={person._id}>
+                        <div>
+                          <strong>{person.name}</strong>
+                          <p className="text-sm text-slate-500">{person.email}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            dispatch(
+                              changeUserStatus({
+                                userId: person._id,
+                                isActive: !person.isActive,
+                              }),
+                            )
+                          }
+                          className="min-h-11 rounded-lg border px-4 py-2 text-sm font-bold"
+                        >
+                          {person.isActive ? 'Deactivate' : 'Activate'}
+                        </button>
+                      </AdminRow>
+                    ))}
+                    {group.entries.length === 0 && (
+                      <p className="rounded-xl bg-white p-4 text-slate-600">
+                        No {group.title.toLowerCase()} yet.
+                      </p>
+                    )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      dispatch(
-                        changeUserStatus({
-                          userId: customer._id,
-                          isActive: !customer.isActive,
-                        }),
-                      )
-                    }
-                    className="rounded-lg border px-3 py-2 text-sm"
-                  >
-                    {customer.isActive ? 'Deactivate' : 'Activate'}
-                  </button>
-                </AdminRow>
+                </section>
               ))}
             </div>
           )}
@@ -189,33 +221,6 @@ function AdminDashboardPage() {
                       Reject
                     </button>
                   </div>
-                </AdminRow>
-              ))}
-            </div>
-          )}
-
-          {activeTab === 'Delivery partners' && (
-            <div className="mt-8 space-y-3">
-              {partners.map((partner) => (
-                <AdminRow key={partner._id}>
-                  <div>
-                    <strong>{partner.name}</strong>
-                    <p className="text-sm text-slate-500">{partner.phone}</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      dispatch(
-                        changeUserStatus({
-                          userId: partner._id,
-                          isActive: !partner.isActive,
-                        }),
-                      )
-                    }
-                    className="rounded-lg border px-3 py-2 text-sm"
-                  >
-                    {partner.isActive ? 'Deactivate' : 'Activate'}
-                  </button>
                 </AdminRow>
               ))}
             </div>

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { PageSkeleton } from '../../components/loading/Skeleton';
+import OrderStatusBadge from '../../components/OrderStatusBadge';
 import {
   changeRestaurantOrderStatus,
   clearRestaurantOrderError,
@@ -76,9 +77,7 @@ function RestaurantOrdersPage() {
                     {order.customer?.phone}
                   </p>
                 </div>
-                <span className="rounded-full bg-brand-100 px-4 py-2 text-sm font-semibold text-brand-700">
-                  {order.status.replaceAll('_', ' ')}
-                </span>
+                <OrderStatusBadge status={order.status} />
               </div>
 
               <div className="mt-5 border-t pt-5">
@@ -106,7 +105,7 @@ function RestaurantOrdersPage() {
                         )
                       }
                       disabled={loading}
-                      className={`rounded-lg px-4 py-2 text-sm font-semibold ${
+                      className={`min-h-11 rounded-xl px-4 py-3 text-sm font-bold ${
                         action.danger
                           ? 'border border-red-200 text-red-600'
                           : 'bg-brand-600 text-white'

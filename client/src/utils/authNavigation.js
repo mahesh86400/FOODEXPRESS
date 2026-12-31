@@ -1,6 +1,6 @@
 export function getPostLoginPath(role) {
   const rolePaths = {
-    customer: '/restaurants',
+    customer: '/customer/dashboard',
     restaurant: '/restaurant/dashboard',
     delivery: '/delivery/dashboard',
     admin: '/admin/dashboard',

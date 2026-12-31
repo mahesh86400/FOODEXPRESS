@@ -9,10 +9,26 @@ import { DEMO_LOGIN_DATA } from '../../utils/demoData';
 import { getPostLoginPath } from '../../utils/authNavigation';
 
 const loginRoles = [
-  { value: 'customer', label: 'Customer' },
-  { value: 'restaurant', label: 'Restaurant owner' },
-  { value: 'delivery', label: 'Delivery partner' },
-  { value: 'admin', label: 'Administrator' },
+  {
+    value: 'customer',
+    label: 'Customer',
+    description: 'Order food and track delivery.',
+  },
+  {
+    value: 'restaurant',
+    label: 'Restaurant owner',
+    description: 'Manage your restaurant and orders.',
+  },
+  {
+    value: 'delivery',
+    label: 'Delivery partner',
+    description: 'View and complete assigned deliveries.',
+  },
+  {
+    value: 'admin',
+    label: 'Admin',
+    description: 'Manage users, restaurants, orders, and coupons.',
+  },
 ];
 
 const roleDemoEmails = {
@@ -84,13 +100,16 @@ function LoginPage() {
                 type="button"
                 aria-pressed={role === item.value}
                 onClick={() => handleRoleChange(item.value)}
-                className={`rounded-xl border px-3 py-3 text-sm font-semibold transition ${
+                className={`min-h-20 rounded-xl border px-3 py-3 text-left transition ${
                   role === item.value
                     ? 'border-brand-600 bg-brand-50 text-brand-800'
                     : 'border-slate-200 text-slate-700 hover:bg-slate-50'
                 }`}
               >
-                {item.label}
+                <span className="block text-sm font-bold">{item.label}</span>
+                <span className="mt-1 block text-xs font-normal leading-4">
+                  {item.description}
+                </span>
               </button>
             ))}
           </div>

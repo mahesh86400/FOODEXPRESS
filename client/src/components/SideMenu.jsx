@@ -1,125 +1,129 @@
-import { useEffect, useState } from 'react';
-import { LogOut, Menu, X } from 'lucide-react';
+import { LogOut } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { logout } from '../redux/authSlice';
+import { getPostLoginPath } from '../utils/authNavigation';
 
 const roleLabels = {
   customer: 'Customer',
-  restaurant: 'Restaurant owner',
-  delivery: 'Delivery partner',
-  admin: 'Administrator',
+  restaurant: 'Restaurant Owner',
+  delivery: 'Delivery Partner',
+  admin: 'Admin',
 };
 
 const roleLinks = {
   customer: [
+    { label: 'Home', to: '/customer/dashboard' },
     { label: 'Restaurants', to: '/restaurants' },
     { label: 'Cart', to: '/cart' },
-    { label: 'Addresses', to: '/addresses' },
     { label: 'My orders', to: '/orders' },
+    { label: 'Addresses', to: '/addresses' },
   ],
   restaurant: [
-    { label: 'Restaurant dashboard', to: '/restaurant/dashboard' },
-    { label: 'Food menu', to: '/restaurant/foods' },
-    { label: 'Restaurant orders', to: '/restaurant/orders' },
+    { label: 'Home', to: '/restaurant/dashboard' },
+    { label: 'Orders', to: '/restaurant/orders' },
+    { label: 'Menu', to: '/restaurant/foods' },
   ],
   delivery: [
-    { label: 'Delivery dashboard', to: '/delivery/dashboard' },
+    { label: 'Home', to: '/delivery/dashboard' },
+    { label: 'My deliveries', to: '/delivery/dashboard?view=current' },
+    { label: 'Completed', to: '/delivery/dashboard?view=completed' },
   ],
   admin: [
-    { label: 'Admin dashboard', to: '/admin/dashboard' },
+    { label: 'Home', to: '/admin/dashboard' },
+    { label: 'Users', to: '/admin/dashboard?tab=Users' },
+    { label: 'Restaurants', to: '/admin/dashboard?tab=Restaurants' },
+    { label: 'Orders', to: '/admin/dashboard?tab=Orders' },
+    { label: 'Coupons', to: '/admin/dashboard?tab=Coupons' },
   ],
 };
+
+function isLinkActive(location, to) {
+  const [path, query] = to.split('?');
+  if (location.pathname !== path) {
+    return path !== '/' && location.pathname.startsWith(`${path}/`);
+  }
+
+  if (!query) {
+    return !location.search;
+  }
+
+  const [key, value] = query.split('=');
+  return new URLSearchParams(location.search).get(key) === value;
+}
 
 function SideMenu() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useSelector((state) => state.auth);
-  const [isOpen, setIsOpen] = useState(false);
-
-  useEffect(() => {
-    setIsOpen(false);
-  }, [location.pathname]);
 
   if (!user) {
     return null;
   }
 
+  const roleLabel = roleLabels[user.role] || user.role;
+
   function handleLogout() {
     dispatch(logout());
-    setIsOpen(false);
     navigate('/login', { replace: true });
   }
 
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => setIsOpen(true)}
-        aria-label="Open user menu"
-        className="fixed left-4 top-4 z-[70] rounded-xl bg-slate-900 p-3 text-white shadow-lg"
-      >
-        <Menu size={22} />
-      </button>
+    <header className="sticky top-0 z-50 border-b border-slate-200 bg-white shadow-sm">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 sm:px-6">
+        <Link
+          to={getPostLoginPath(user.role)}
+          className="shrink-0 text-xl font-extrabold text-brand-700"
+        >
+          FoodExpress
+        </Link>
 
-      {isOpen && (
-        <div className="fixed inset-0 z-[80]">
-          <button
-            type="button"
-            aria-label="Close user menu"
-            onClick={() => setIsOpen(false)}
-            className="absolute inset-0 bg-slate-950/40"
-          />
-          <aside className="absolute left-0 top-0 h-full w-full max-w-sm overflow-y-auto bg-white p-6 shadow-2xl">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xl font-bold">User menu</h2>
-              <button
-                type="button"
-                onClick={() => setIsOpen(false)}
-                aria-label="Close user menu"
-                className="rounded-lg p-2 hover:bg-slate-100"
-              >
-                <X size={22} />
-              </button>
-            </div>
-
-            <div className="mt-6 rounded-2xl bg-slate-100 p-4">
-              <p className="text-lg font-bold">{user.name}</p>
-              <p className="mt-1 text-sm text-slate-600">{user.email}</p>
-              <p className="mt-3 text-sm">
-                <span className="font-semibold">Role:</span>{' '}
-                {roleLabels[user.role] || user.role}
-              </p>
-              <p className="mt-1 break-all text-sm">
-                <span className="font-semibold">User ID:</span> {user._id}
-              </p>
-            </div>
-
-            <nav className="mt-6 space-y-2">
-              {(roleLinks[user.role] || []).map((link) => (
-                <Link
-                  key={link.to}
-                  to={link.to}
-                  className="block rounded-xl px-4 py-3 font-semibold hover:bg-slate-100"
-                >
-                  {link.label}
-                </Link>
-              ))}
-            </nav>
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="mt-8 flex w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-3 font-semibold text-white"
-            >
-              <LogOut size={18} />
-              Logout
-            </button>
-          </aside>
+        <div className="min-w-0 flex-1 sm:flex-none">
+          <p className="truncate text-sm font-bold text-slate-900">{user.name}</p>
+          <div className="mt-0.5 flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-bold text-brand-800">
+              {roleLabel}
+            </span>
+            <span className="hidden text-xs text-slate-500 md:inline">
+              You are logged in as {roleLabel}
+            </span>
+          </div>
         </div>
-      )}
-    </>
+
+        <nav
+          aria-label={`${roleLabel} navigation`}
+          className="order-3 flex w-full gap-1 overflow-x-auto pb-0.5 sm:order-none sm:w-auto sm:flex-1 sm:justify-center"
+        >
+          {(roleLinks[user.role] || []).map((link) => {
+            const active = isLinkActive(location, link.to);
+            return (
+              <Link
+                key={link.to}
+                to={link.to}
+                aria-current={active ? 'page' : undefined}
+                className={`shrink-0 rounded-lg px-3 py-2 text-sm font-semibold transition ${
+                  active
+                    ? 'bg-brand-600 text-white'
+                    : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 sm:px-4"
+        >
+          <LogOut size={17} />
+          <span>Logout</span>
+        </button>
+      </div>
+    </header>
   );
 }
 
